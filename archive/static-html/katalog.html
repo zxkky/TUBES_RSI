@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MESGo — Katalog Produk</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .filter-sidebar { width: 220px; flex-shrink: 0; }
+    .filter-group { margin-bottom: 20px; }
+    .filter-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: var(--dark); }
+    .filter-opt { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; color: var(--muted); cursor: pointer; }
+    .filter-opt:hover { color: var(--blue); }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="page-wrapper" style="display:flex;align-items:center;width:100%;gap:0">
+    <a href="home.html" class="navbar-brand"><div class="brand-icon">🛍</div> MESGo</a>
+    <nav class="navbar-nav">
+      <a href="home.html">Beranda</a><a href="katalog.html" class="active">Kategori</a><a href="promo.html">Promo</a><a href="bantuan.html">Tentang</a>
+    </nav>
+    <div class="navbar-actions">
+      <button class="icon-btn">🔍</button>
+      <a href="keranjang.html" class="icon-btn cart-count" style="text-decoration:none;color:var(--muted)">🛒<span class="badge">3</span></a>
+      <div class="user-avatar">AP</div><span class="fw-600 fs-13">Ayu</span>
+    </div>
+  </div>
+</nav>
+<div class="page-wrapper">
+  <main class="page-content">
+    <div class="breadcrumb mb-16"><a href="home.html">Beranda</a><span>/</span><span>Katalog &amp; Pencarian</span></div>
+    <h1 class="page-title mb-4">Katalog Produk</h1>
+    <p class="page-subtitle mb-24">Jelajahi pilihan produk MESGo untuk keseharianmu.</p>
+    <div style="display:flex;gap:28px;align-items:flex-start">
+      <!-- Filter -->
+      <div class="filter-sidebar card card-sm">
+        <div class="filter-group">
+          <div class="filter-title">Kategori</div>
+          <label class="filter-opt"><input type="checkbox" checked> Audio (64)</label>
+          <label class="filter-opt"><input type="checkbox"> Gadget (128)</label>
+          <label class="filter-opt"><input type="checkbox"> Rumah Tangga (91)</label>
+          <label class="filter-opt"><input type="checkbox"> Fashion (156)</label>
+        </div>
+        <hr class="divider">
+        <div class="filter-group">
+          <div class="filter-title">Harga</div>
+          <label class="filter-opt"><input type="radio" name="price"> &lt; Rp 100.000</label>
+          <label class="filter-opt"><input type="radio" name="price"> Rp 100rb – 500rb</label>
+          <label class="filter-opt"><input type="radio" name="price"> Rp 500rb – 2jt</label>
+          <label class="filter-opt"><input type="radio" name="price"> &gt; Rp 2.000.000</label>
+        </div>
+        <hr class="divider">
+        <div class="filter-group">
+          <div class="filter-title">Penjual</div>
+          <label class="filter-opt"><input type="checkbox" checked> MESGo Official</label>
+        </div>
+        <button class="btn btn-primary btn-full btn-sm">Terapkan filter</button>
+      </div>
+      <!-- Products -->
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <span class="fs-13 text-muted">Menampilkan 3 produk</span>
+          <select class="form-control" style="width:180px;padding:8px 12px">
+            <option>Paling Populer</option>
+            <option>Harga Terendah</option>
+            <option>Harga Tertinggi</option>
+            <option>Terbaru</option>
+          </select>
+        </div>
+        <div class="product-grid">
+          <div class="product-card">
+            <div class="product-img">🎧</div>
+            <div class="product-info">
+              <span class="pill pill-blue" style="font-size:10px">BARU</span>
+              <div class="product-name mt-8">Earbuds Pro 2</div>
+              <div class="product-cat">Audio &nbsp;•&nbsp; MESGo Official • Jakarta Selatan</div>
+              <div class="stars mt-8">★★★★★ <span class="fs-12 text-muted fw-400">4.9 (128)</span></div>
+              <div class="d-flex align-center gap-8 mt-8">
+                <span class="product-price">Rp 1.299.000</span>
+                <span class="text-muted" style="font-size:12px;text-decoration:line-through">Rp 1.600.000</span>
+              </div>
+            </div>
+            <div class="product-actions">
+              <a href="detail-produk.html" class="btn btn-primary btn-sm w-100">Lihat Detail</a>
+            </div>
+          </div>
+          <div class="product-card">
+            <div class="product-img">⌚</div>
+            <div class="product-info">
+              <span class="pill pill-blue" style="font-size:10px">BARU</span>
+              <div class="product-name mt-8">Smart Watch Series 8</div>
+              <div class="product-cat">Gadget &nbsp;•&nbsp; MESGo Official • Jakarta Selatan</div>
+              <div class="stars mt-8">★★★★☆ <span class="fs-12 text-muted fw-400">4.5 (84)</span></div>
+              <div class="d-flex align-center gap-8 mt-8">
+                <span class="product-price">Rp 3.500.000</span>
+                <span class="text-muted" style="font-size:12px;text-decoration:line-through">Rp 4.200.000</span>
+              </div>
+            </div>
+            <div class="product-actions">
+              <a href="detail-produk.html" class="btn btn-primary btn-sm w-100">Lihat Detail</a>
+            </div>
+          </div>
+          <div class="product-card">
+            <div class="product-img">☕</div>
+            <div class="product-info">
+              <span class="pill pill-blue" style="font-size:10px">BARU</span>
+              <div class="product-name mt-8">Mug Keramik Minimalis</div>
+              <div class="product-cat">Rumah Tangga &nbsp;•&nbsp; MESGo Official • Jakarta Selatan</div>
+              <div class="stars mt-8">★★★★★ <span class="fs-12 text-muted fw-400">4.8 (200)</span></div>
+              <div class="d-flex align-center gap-8 mt-8">
+                <span class="product-price">Rp 89.000</span>
+                <span class="text-muted" style="font-size:12px;text-decoration:line-through">Rp 120.000</span>
+              </div>
+            </div>
+            <div class="product-actions">
+              <a href="detail-produk.html" class="btn btn-primary btn-sm w-100">Lihat Detail</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<footer>
+  <span class="footer-left">© 2026 MESGo • Belanja aman, setiap hari.</span>
+  <div class="footer-right"><a href="bantuan.html">Pusat bantuan</a><a href="#">Kebijakan privasi</a><a href="#">Syarat &amp; ketentuan</a></div>
+</footer>
+</body>
+</html>

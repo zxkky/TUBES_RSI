@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MESGo — Riwayat Pesanan</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .order-card { background:#fff; border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:16px; }
+    .order-header { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--border); background:var(--bg); }
+    .order-body { padding:16px 20px; display:flex; gap:16px; align-items:center; }
+    .order-footer { padding:12px 20px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="page-wrapper" style="display:flex;align-items:center;width:100%;gap:0">
+    <a href="home.html" class="navbar-brand"><div class="brand-icon">🛍</div> MESGo</a>
+    <nav class="navbar-nav">
+      <a href="home.html">Beranda</a><a href="katalog.html">Kategori</a><a href="promo.html">Promo</a><a href="bantuan.html">Tentang</a>
+    </nav>
+    <div class="navbar-actions">
+      <a href="keranjang.html" class="icon-btn cart-count" style="text-decoration:none;color:var(--muted)">🛒<span class="badge">3</span></a>
+      <div class="user-avatar">AP</div><span class="fw-600 fs-13">Ayu</span>
+    </div>
+  </div>
+</nav>
+<div class="page-wrapper">
+  <main class="page-content">
+    <div class="breadcrumb mb-16"><a href="home.html">Beranda</a><span>/</span><a href="#">Akun saya</a><span>/</span><span>Riwayat Pesanan</span></div>
+    <h1 class="page-title mb-24">Riwayat Pesanan</h1>
+
+    <!-- Order 1 -->
+    <div class="order-card">
+      <div class="order-header">
+        <div class="d-flex gap-12 align-center">
+          <span class="fw-600 fs-13">MESGo Official</span>
+          <span class="fs-12 text-muted">TK-261013-0188 &nbsp;•&nbsp; 13 Oktober 2026</span>
+        </div>
+        <span class="pill pill-green">Selesai</span>
+      </div>
+      <div class="order-body">
+        <div style="width:60px;height:60px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:28px">🎧</div>
+        <div style="flex:1">
+          <div class="fw-600 fs-13">Earbuds Pro 2</div>
+          <div class="fs-12 text-muted">Putih • 1 barang</div>
+        </div>
+        <div class="fw-700">Rp 1.299.000</div>
+      </div>
+      <div class="order-footer">
+        <div class="fs-13 text-muted">Total: <span class="fw-700 text-dark">Rp 1.267.000</span> (setelah voucher &amp; ongkir)</div>
+        <div class="d-flex gap-8">
+          <a href="#" class="btn btn-outline btn-sm">Tulis Ulasan</a>
+          <a href="detail-produk.html" class="btn btn-primary btn-sm">Beli Lagi</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order 2 -->
+    <div class="order-card">
+      <div class="order-header">
+        <div class="d-flex gap-12 align-center">
+          <span class="fw-600 fs-13">MESGo Official</span>
+          <span class="fs-12 text-muted">TK-261015-0210 &nbsp;•&nbsp; 15 Oktober 2026</span>
+        </div>
+        <span class="pill pill-blue">Dikirim</span>
+      </div>
+      <div class="order-body">
+        <div style="width:60px;height:60px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:28px">☕</div>
+        <div style="flex:1">
+          <div class="fw-600 fs-13">Mug Keramik Minimalis</div>
+          <div class="fs-12 text-muted">Krem • 2 barang</div>
+        </div>
+        <div class="fw-700">Rp 178.000</div>
+      </div>
+      <div class="order-footer">
+        <div class="fs-13 text-muted">Estimasi tiba: <span class="fw-600">17–18 Oktober 2026</span></div>
+        <div class="d-flex gap-8">
+          <a href="#" class="btn btn-outline btn-sm">Lacak Pesanan</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order 3 -->
+    <div class="order-card">
+      <div class="order-header">
+        <div class="d-flex gap-12 align-center">
+          <span class="fw-600 fs-13">MESGo Official</span>
+          <span class="fs-12 text-muted">TK-261003-0097 &nbsp;•&nbsp; 3 Oktober 2026</span>
+        </div>
+        <span class="pill pill-orange">Komplain</span>
+      </div>
+      <div class="order-body">
+        <div style="width:60px;height:60px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:28px">⌚</div>
+        <div style="flex:1">
+          <div class="fw-600 fs-13">Smart Watch Series 8</div>
+          <div class="fs-12 text-muted">1 barang • Komplain CMP-0142</div>
+        </div>
+        <div class="fw-700">Rp 3.500.000</div>
+      </div>
+      <div class="order-footer">
+        <div class="fs-13 text-muted">Agen Dina Sari sedang memeriksa bukti. Pembaruan maks. 1 × 24 jam.</div>
+        <a href="tiket.html" class="btn btn-outline btn-sm">Lihat Status Tiket</a>
+      </div>
+    </div>
+  </main>
+</div>
+<footer>
+  <span class="footer-left">© 2026 MESGo • Belanja aman, setiap hari.</span>
+  <div class="footer-right"><a href="bantuan.html">Pusat bantuan</a><a href="#">Kebijakan privasi</a><a href="#">Syarat &amp; ketentuan</a></div>
+</footer>
+</body>
+</html>

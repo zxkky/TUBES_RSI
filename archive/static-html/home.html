@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MESGo — Beranda</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .flash-grid { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+    .flash-items { display: flex; flex-direction: column; }
+  </style>
+</head>
+<body>
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="page-wrapper" style="display:flex;align-items:center;width:100%;gap:0">
+    <a href="home.html" class="navbar-brand">
+      <div class="brand-icon">🛍</div> MESGo
+    </a>
+    <nav class="navbar-nav">
+      <a href="home.html" class="active">Beranda</a>
+      <a href="katalog.html">Kategori</a>
+      <a href="promo.html">Promo</a>
+      <a href="bantuan.html">Tentang</a>
+    </nav>
+    <div class="navbar-actions">
+      <button class="icon-btn">🔍</button>
+      <button class="icon-btn">👤</button>
+      <a href="keranjang.html" class="icon-btn cart-count" style="text-decoration:none;color:var(--muted)">
+        🛒<span class="badge">3</span>
+      </a>
+      <div class="user-avatar">AP</div>
+      <span class="fw-600 fs-13">Ayu</span>
+    </div>
+  </div>
+</nav>
+
+<!-- CONTENT -->
+<div class="page-wrapper">
+  <main class="page-content">
+
+    <!-- HERO BANNER -->
+    <div class="hero">
+      <div>
+        <div class="pill pill-blue mb-16" style="background:rgba(255,255,255,.2);color:#fff">PROMO AKHIR TAHUN</div>
+        <h1 class="hero-title">Diskon Akhir Tahun</h1>
+        <p class="hero-sub">Hingga 70% untuk semua kategori. Belanja sekarang!</p>
+        <a href="promo.html"><button class="hero-btn">Lihat Semua Promo</button></a>
+      </div>
+      <div class="hero-img">🎧</div>
+    </div>
+
+    <!-- PRODUK TERBARU -->
+    <section class="mb-40">
+      <div class="section-row">
+        <h2 class="section-title">Produk Terbaru</h2>
+        <a href="katalog.html" class="section-link">Lihat Semua</a>
+      </div>
+      <div class="product-grid">
+        <div class="product-card">
+          <div class="product-img">🎧</div>
+          <div class="product-info">
+            <span class="pill pill-blue mb-8" style="font-size:10px">BARU</span>
+            <div class="product-name mt-8">Earbuds Pro 2</div>
+            <div class="product-cat">Audio</div>
+            <div class="d-flex align-center mt-8">
+              <span class="product-price">Rp 1.299.000</span>
+            </div>
+          </div>
+          <div class="product-actions">
+            <a href="detail-produk.html" class="btn btn-primary btn-sm w-100">Lihat Detail</a>
+          </div>
+        </div>
+        <div class="product-card">
+          <div class="product-img">⌚</div>
+          <div class="product-info">
+            <span class="pill pill-blue mb-8" style="font-size:10px">BARU</span>
+            <div class="product-name mt-8">Smart Watch Series 8</div>
+            <div class="product-cat">Gadget</div>
+            <div class="d-flex align-center mt-8">
+              <span class="product-price">Rp 3.500.000</span>
+            </div>
+          </div>
+          <div class="product-actions">
+            <a href="detail-produk.html" class="btn btn-primary btn-sm w-100">Lihat Detail</a>
+          </div>
+        </div>
+        <div class="product-card">
+          <div class="product-img">☕</div>
+          <div class="product-info">
+            <span class="pill pill-blue mb-8" style="font-size:10px">BARU</span>
+            <div class="product-name mt-8">Mug Keramik Minimalis</div>
+            <div class="product-cat">Rumah Tangga</div>
+            <div class="d-flex align-center mt-8">
+              <span class="product-price">Rp 89.000</span>
+            </div>
+          </div>
+          <div class="product-actions">
+            <a href="detail-produk.html" class="btn btn-primary btn-sm w-100">Lihat Detail</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KATEGORI -->
+    <section class="mb-40">
+      <div class="section-row">
+        <h2 class="section-title">Kategori Produk</h2>
+        <a href="katalog.html" class="section-link">Lihat Semua</a>
+      </div>
+      <div class="cat-grid">
+        <div class="cat-card">
+          <div class="d-flex justify-between">
+            <div class="cat-icon">📱</div>
+            <div class="cat-count">128</div>
+          </div>
+          <div class="cat-name">Gadget</div>
+        </div>
+        <div class="cat-card">
+          <div class="d-flex justify-between">
+            <div class="cat-icon">🎧</div>
+            <div class="cat-count">64</div>
+          </div>
+          <div class="cat-name">Audio</div>
+        </div>
+        <div class="cat-card">
+          <div class="d-flex justify-between">
+            <div class="cat-icon">🏠</div>
+            <div class="cat-count">91</div>
+          </div>
+          <div class="cat-name">Rumah Tangga</div>
+        </div>
+        <div class="cat-card">
+          <div class="d-flex justify-between">
+            <div class="cat-icon">👔</div>
+            <div class="cat-count">156</div>
+          </div>
+          <div class="cat-name">Fashion</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FLASH SALE -->
+    <section class="mb-16">
+      <div class="section-row">
+        <h2 class="section-title">Flash Sale</h2>
+        <a href="katalog.html" class="section-link">Lihat Semua</a>
+      </div>
+      <div class="flash-grid">
+        <div class="flash-box">
+          <div class="fs-label">Hari Ini &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 18:30 WIB</div>
+          <div class="fs-title">Flash Sale 70%</div>
+          <div class="fs-desc">Produk terbatas dengan harga spesial untuk pembelian cepat.</div>
+          <div class="fs-timer">Sisa 12 menit &nbsp;•&nbsp; 3 produk tersisa</div>
+        </div>
+        <div class="flash-items card" style="padding:0 24px">
+          <div class="flash-item">
+            <div class="flash-thumb">🎧</div>
+            <div class="flash-info">
+              <div class="flash-name">Earbuds Pro 2</div>
+              <div class="flash-price-row">
+                <span class="flash-price">Rp 1.299.000</span>
+                <span class="flash-old">Rp 1.600.000</span>
+                <span class="flash-disc">Diskon 19%</span>
+              </div>
+            </div>
+            <a href="detail-produk.html" class="btn btn-primary btn-sm">Beli Sekarang</a>
+          </div>
+          <div class="flash-item">
+            <div class="flash-thumb">⌚</div>
+            <div class="flash-info">
+              <div class="flash-name">Smart Watch Series 8</div>
+              <div class="flash-price-row">
+                <span class="flash-price">Rp 3.500.000</span>
+                <span class="flash-old">Rp 4.200.000</span>
+                <span class="flash-disc">Diskon 17%</span>
+              </div>
+            </div>
+            <a href="detail-produk.html" class="btn btn-primary btn-sm">Beli Sekarang</a>
+          </div>
+          <div class="flash-item">
+            <div class="flash-thumb">☕</div>
+            <div class="flash-info">
+              <div class="flash-name">Mug Keramik Minimalis</div>
+              <div class="flash-price-row">
+                <span class="flash-price">Rp 89.000</span>
+                <span class="flash-old">Rp 120.000</span>
+                <span class="flash-disc">Diskon 26%</span>
+              </div>
+            </div>
+            <a href="detail-produk.html" class="btn btn-primary btn-sm">Beli Sekarang</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-left">© 2026 MESGo • Belanja aman, setiap hari.</span>
+  <div class="footer-right">
+    <a href="bantuan.html">Pusat bantuan</a>
+    <a href="#">Kebijakan privasi</a>
+    <a href="#">Syarat &amp; ketentuan</a>
+  </div>
+</footer>
+</body>
+</html>

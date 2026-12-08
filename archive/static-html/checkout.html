@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MESGo — Checkout</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .checkout-layout { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+    .shipping-opt { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; margin-bottom: 10px; }
+    .shipping-opt.active { border-color: var(--blue); background: var(--blue-soft); }
+    .pay-opt { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; font-weight: 500; }
+    .pay-opt.active { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="page-wrapper" style="display:flex;align-items:center;width:100%;gap:0">
+    <a href="home.html" class="navbar-brand"><div class="brand-icon">🛍</div> MESGo</a>
+    <nav class="navbar-nav"></nav>
+    <div class="navbar-actions">
+      <a href="keranjang.html" class="icon-btn cart-count" style="text-decoration:none;color:var(--muted)">🛒<span class="badge">3</span></a>
+      <div class="user-avatar">AP</div><span class="fw-600 fs-13">Ayu</span>
+    </div>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+  <main class="page-content">
+    <div class="breadcrumb mb-16"><a href="home.html">Beranda</a><span>/</span><a href="#">Akun saya</a><span>/</span><span>Checkout</span></div>
+    <div class="d-flex justify-between align-center mb-24">
+      <h1 class="page-title">Checkout</h1>
+      <div class="d-flex gap-8 fs-13">
+        <a href="keranjang.html" class="text-muted">01 Keranjang</a><span>→</span>
+        <span class="text-blue fw-600">02 Checkout</span><span>→</span>
+        <span class="text-muted">03 Bayar</span>
+      </div>
+    </div>
+
+    <div class="checkout-layout">
+      <!-- LEFT -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <!-- Alert -->
+        <div style="background:var(--blue-soft);border-radius:var(--radius-sm);padding:12px 16px;font-size:13px;color:var(--blue);display:flex;gap:10px;align-items:center">
+          ℹ️ <span>Alamat terverifikasi. Pesanan akan diproses setelah pembayaran diterima.</span>
+        </div>
+        <!-- Alamat -->
+        <div class="card">
+          <div class="d-flex justify-between align-center mb-16">
+            <h3 class="fw-700">Alamat penerima</h3>
+            <a href="#" class="text-blue fw-600 fs-13">Ubah alamat</a>
+          </div>
+          <div class="d-flex gap-8 align-center mb-8">
+            <span>📍</span>
+            <div>
+              <span class="fw-600">Ayu Pratiwi</span> &nbsp; <span class="text-muted">0812-3456-7890</span>
+              <span class="pill pill-blue" style="margin-left:8px">Rumah • Utama</span>
+            </div>
+          </div>
+          <div class="fs-13 text-muted" style="margin-left:28px">Jl. Melati No. 18, Kebayoran Baru, Jakarta Selatan, DKI Jakarta 12120</div>
+          <div class="fs-12 text-muted" style="margin-left:28px;margin-top:4px">Catatan: titipkan di resepsionis jika tidak ada di rumah.</div>
+        </div>
+        <!-- Produk -->
+        <div class="card">
+          <h3 class="fw-700 mb-16">MESGo Official</h3>
+          <div style="display:flex;gap:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+            <div style="width:60px;height:60px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:28px">🎧</div>
+            <div style="flex:1"><div class="fw-600 fs-13">Earbuds Pro 2</div><div class="fs-12 text-muted">Putih • 1 × Rp 1.299.000</div></div>
+            <div class="fw-700">Rp 1.299.000</div>
+          </div>
+          <div style="display:flex;gap:16px;padding-top:14px">
+            <div style="width:60px;height:60px;background:var(--bg);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:28px">☕</div>
+            <div style="flex:1"><div class="fw-600 fs-13">Mug Keramik Minimalis</div><div class="fs-12 text-muted">Krem • 2 × Rp 89.000</div></div>
+            <div class="fw-700">Rp 178.000</div>
+          </div>
+          <div class="mt-16">
+            <label class="fs-13 fw-600 mb-8" style="display:block">Catatan untuk penjual (opsional)</label>
+            <textarea class="form-control" rows="2" placeholder="Mohon dikemas aman, terima kasih."></textarea>
+          </div>
+        </div>
+        <!-- Pengiriman -->
+        <div class="card">
+          <h3 class="fw-700 mb-16">Pilih pengiriman</h3>
+          <div class="shipping-opt active">
+            <input type="radio" name="ship" checked> <div style="flex:1"><div class="fw-600 fs-13">JNE REG</div><div class="fs-12 text-muted">Estimasi tiba 17–18 Oktober 2026 • 2–3 hari</div></div> <span class="fw-700">Rp 18.000</span>
+          </div>
+          <div class="shipping-opt">
+            <input type="radio" name="ship"> <div style="flex:1"><div class="fw-600 fs-13">J&amp;T Express</div><div class="fs-12 text-muted">Estimasi tiba 18–19 Oktober 2026 • 3–4 hari</div></div> <span class="fw-700">Rp 16.000</span>
+          </div>
+          <div class="shipping-opt">
+            <input type="radio" name="ship"> <div style="flex:1"><div class="fw-600 fs-13">SiCepat BEST</div><div class="fs-12 text-muted">Estimasi tiba 16 Oktober 2026 • 1 hari</div></div> <span class="fw-700">Rp 28.000</span>
+          </div>
+        </div>
+        <!-- Metode Bayar -->
+        <div class="card">
+          <h3 class="fw-700 mb-16">Metode pembayaran</h3>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div class="pay-opt active"><span>🏦</span> BCA Virtual Account</div>
+            <div class="pay-opt">◉ QRIS</div>
+            <div class="pay-opt">💳 Kartu kredit / debit</div>
+          </div>
+          <p class="fs-12 text-muted mt-12">Nomor virtual account tersedia setelah memilih Bayar. Batas pembayaran 24 jam.</p>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <!-- Voucher -->
+        <div class="card">
+          <h3 class="fw-700 mb-12">Voucher</h3>
+          <div style="background:var(--bg);padding:12px 16px;border-radius:var(--radius-sm);display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="fw-600 fs-13">HEMAT50 <span class="text-green" style="font-size:11px">Terpasang ✓</span></div>
+              <div class="fs-12 text-muted">Potongan Rp 50.000 untuk minimum belanja Rp 1.000.000</div>
+            </div>
+          </div>
+          <a href="promo.html" class="text-blue fw-600 fs-13 d-flex align-center gap-8 mt-12" style="justify-content:center">Ganti voucher</a>
+        </div>
+        <!-- Ringkasan -->
+        <div class="card">
+          <h3 class="fw-700 mb-20">Ringkasan belanja</h3>
+          <div class="d-flex justify-between fs-13 mb-12"><span>Subtotal (3 barang)</span><span class="fw-600">Rp 1.477.000</span></div>
+          <div class="d-flex justify-between fs-13 mb-12 text-green"><span>Voucher HEMAT50</span><span class="fw-600">−Rp 50.000</span></div>
+          <div class="d-flex justify-between fs-13 mb-12"><span>Pengiriman JNE REG</span><span class="fw-600">Rp 18.000</span></div>
+          <hr class="divider">
+          <div class="d-flex justify-between fw-700 mb-20" style="font-size:17px"><span>Total pembayaran</span><span>Rp 1.445.000</span></div>
+          <a href="pembayaran-berhasil.html" class="btn btn-primary btn-full btn-lg">Bayar Rp 1.445.000</a>
+          <p class="fs-12 text-muted mt-8 text-center">Dengan membayar, Anda menyetujui syarat pembelian MESGo.</p>
+          <p class="fs-12 text-green mt-8 text-center">🛡 Pembayaran aman &amp; terlindungi</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<footer>
+  <span class="footer-left">© 2026 MESGo • Belanja aman, setiap hari.</span>
+  <div class="footer-right"><a href="bantuan.html">Pusat bantuan</a><a href="#">Kebijakan privasi</a><a href="#">Syarat &amp; ketentuan</a></div>
+</footer>
+</body>
+</html>

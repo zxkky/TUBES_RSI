@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MESGo — Masuk</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-brand">MESGo</div>
+    <h1 class="auth-title">Masuk</h1>
+    <p class="auth-sub">Selamat datang kembali di MESGo</p>
+
+    <form action="home.html" method="get">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="form-group">
+          <label>Alamat email</label>
+          <input class="form-control" type="email" placeholder="nama@example.com">
+        </div>
+        <div class="form-group">
+          <label>Kata sandi</label>
+          <input class="form-control" type="password" placeholder="••••••••">
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <label class="checkbox-row">
+            <input type="checkbox"> Ingat saya
+          </label>
+          <a href="#" class="text-blue fs-13">Lupa kata sandi?</a>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg" style="margin-top:4px">Masuk</button>
+      </div>
+    </form>
+
+    <p class="auth-footer">Belum punya akun? <a href="register.html">Daftar sekarang</a></p>
+  </div>
+</div>
+</body>
+</html>

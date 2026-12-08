@@ -1,0 +1,101 @@
+  <!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MESGo — Pusat Bantuan</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .faq-item { background: var(--bg); border-radius: var(--radius-sm); padding: 16px 18px; margin-bottom: 10px; }
+    .faq-q { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .faq-a { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="page-wrapper" style="display:flex;align-items:center;width:100%;gap:0">
+    <a href="home.html" class="navbar-brand"><div class="brand-icon">🛍</div> MESGo</a>
+    <nav class="navbar-nav">
+      <a href="home.html">Beranda</a><a href="katalog.html">Kategori</a><a href="promo.html">Promo</a><a href="bantuan.html" class="active">Tentang</a>
+    </nav>
+    <div class="navbar-actions">
+      <button class="icon-btn">🔍</button>
+      <a href="keranjang.html" class="icon-btn cart-count" style="text-decoration:none;color:var(--muted)">🛒<span class="badge">3</span></a>
+      <div class="user-avatar">AP</div><span class="fw-600 fs-13">Ayu</span>
+    </div>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+  <main class="page-content">
+    <div class="breadcrumb mb-16"><a href="home.html">Beranda</a><span>/</span><span>Pusat Bantuan</span></div>
+    <h1 class="page-title mb-8">Pusat Bantuan MESGo</h1>
+    <p class="page-subtitle mb-24">Temukan jawaban seputar pesanan, pembayaran, pengiriman, serta pengajuan komplain &amp; retur.</p>
+
+    <!-- Search -->
+    <div style="display:flex;gap:12px;margin-bottom:28px">
+      <input class="form-control" type="text" placeholder="Cari topik bantuan (mis. video unboxing, lacak resi, kode voucher)..." style="flex:1">
+      <button class="btn btn-primary">Cari</button>
+    </div>
+
+    <!-- Topic Cards -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px">
+      <div class="card card-sm">
+        <div style="font-size:24px;margin-bottom:8px">📦</div>
+        <div class="fw-700 mb-4">Pesanan &amp; Pengiriman</div>
+        <p class="fs-12 text-muted">Lacak status JNE, J&amp;T, SiCepat, dan estimasi tiba.</p>
+      </div>
+      <div class="card card-sm">
+        <div style="font-size:24px;margin-bottom:8px">💳</div>
+        <div class="fw-700 mb-4">Pembayaran &amp; Voucher</div>
+        <p class="fs-12 text-muted">Panduan QRIS, BCA Virtual Account, Kartu Debit, dan voucher.</p>
+      </div>
+      <div class="card card-sm">
+        <div style="font-size:24px;margin-bottom:8px">🔄</div>
+        <div class="fw-700 mb-4">Komplain &amp; Retur</div>
+        <p class="fs-12 text-muted">Syarat unggah foto HD dan video unboxing (MP4/MOV).</p>
+      </div>
+      <div class="card card-sm">
+        <div style="font-size:24px;margin-bottom:8px">🔐</div>
+        <div class="fw-700 mb-4">Akun &amp; Keamanan</div>
+        <p class="fs-12 text-muted">Pengaturan kata sandi, alamat utama, dan privasi akun.</p>
+      </div>
+    </div>
+
+    <!-- FAQ -->
+    <div class="card mb-24">
+      <h2 class="fw-700 mb-20">Pertanyaan yang Sering Diajukan (FAQ)</h2>
+      <div class="faq-item">
+        <div class="faq-q">Bagaimana cara mengajukan komplain atau retur barang rusak?</div>
+        <div class="faq-a">Buka Riwayat Pesanan → Detail Pesanan, lalu unggah bukti foto produk (JPG/PNG/WEBP) dan video unboxing paket (MP4/MOV). Tim CS MESGo akan memverifikasi maksimal 1 × 24 jam.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Mengapa kode voucher HEMAT50 tidak bisa digunakan?</div>
+        <div class="faq-a">Pastikan total belanja produk mencapai minimum Rp 1.000.000 sebelum ongkos kirim. Satu pesanan hanya dapat menggunakan maksimal satu voucher.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Berapa lama batas waktu pembayaran BCA Virtual Account atau QRIS?</div>
+        <div class="faq-a">Batas pembayaran adalah 24 jam setelah checkout. Pesanan dengan status Menunggu Pembayaran akan otomatis dibatalkan jika melewati batas waktu.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Jangan bagikan PIN atau OTP kepada siapa pun!</div>
+        <div class="faq-a">Termasuk kepada pihak yang mengatasnamakan MESGo. Tim MESGo tidak pernah meminta PIN, OTP, atau kata sandi Anda.</div>
+      </div>
+    </div>
+
+    <!-- Contact CS -->
+    <div style="background:var(--blue-soft);border-radius:var(--radius-lg);padding:24px 28px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div class="fw-700 mb-4">Masih butuh bantuan langsung?</div>
+        <div class="fs-13 text-muted">Hubungi Agen CS MESGo melalui Live Chat untuk penanganan cepat.</div>
+      </div>
+      <a href="chat.html" class="btn btn-primary">💬 Mulai Live Chat CS</a>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <span class="footer-left">© 2026 MESGo • Belanja aman, setiap hari.</span>
+  <div class="footer-right"><a href="bantuan.html">Pusat bantuan</a><a href="#">Kebijakan privasi</a><a href="#">Syarat &amp; ketentuan</a></div>
+</footer>
+</body>
+</html>
