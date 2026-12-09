@@ -1,365 +1,402 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ShoppingBag } from 'lucide-react';
-import { api } from '../../services/api';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, MapPin, Navigation, PackageCheck, Truck, Upload } from 'lucide-react';
+import { WorkspaceLayout } from '../../layouts/Shells';
+import { api, formatDateTime } from '../../services/api';
 
-export function CourierLoginPage({ onAuth, showToast }) {
-  const nav = useNavigate();
-  const [partner, setPartner] = useState('SiCepat BEST');
-  const [email, setEmail] = useState('kurir.sicepat@mesgo.id');
-
-  return (
-    <div className="auth-page">
-      <form
-        className="auth-card"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const { user } = await api.login({ email, partner });
-          onAuth(user);
-          showToast(`Login Kurir (${partner}) berhasil`);
-          nav('/courier');
-        }}
-      >
-        <div className="auth-brand">
-          <div className="brand-icon"><ShoppingBag size={17} /></div>
-          <span>MESGo Courier</span>
-        </div>
-        <div style={{ textAlign: 'center', marginBottom: 10 }}>
-          <span className="pill">PORTAL MITRA KURIR</span>
-        </div>
-        <h1 className="auth-title">Masuk ke Workspace Kurir</h1>
-        <p className="auth-sub">Mitra resmi: JNE REG, J&amp;T Express, SiCepat BEST.</p>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          {['SiCepat BEST', 'J&T Express', 'JNE REG'].map((p) => (
-            <button key={p} type="button" className={`btn btn-sm ${partner === p ? 'btn-primary' : ''}`} style={{ flex: 1, fontSize: 12 }} onClick={() => setPartner(p)}>{p}</button>
-          ))}
-        </div>
-        <div className="form-group"><label>ID Kurir / Email Mitra</label><input className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        <div className="form-group"><label>Kata sandi</label><input className="form-control" type="password" defaultValue="password123" /></div>
-        <button className="btn btn-primary btn-full btn-lg" type="submit">Masuk ke Workspace Kurir</button>
-        <p className="auth-footer"><Link to="/login">Kembali ke Login Utama</Link></p>
-      </form>
-    </div>
-  );
-}
-
-export function CourierDashboardPage({ showToast }) {
+export function CourierDashboardPage() {
   const [orders, setOrders] = useState([]);
-  const [filter, setFilter] = useState('Semua');
-  const [selected, setSelected] = useState(null);
-  const [podNote, setPodNote] = useState('Paket diterima langsung oleh penerima dalam kondisi baik.');
+  const [codes, setCodes] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
 
-  async function load() {
-    const d = await api.getOrders();
-    setOrders(d.orders || []);
-    setSelected((d.orders || []).find((o) => o.status === 'Dalam Pengiriman') || d.orders[0]);
-  }
-  useEffect(() => { load(); }, []);
-
-  const active = orders.filter((o) =>
-    filter === 'Semua' ? o.status === 'Menunggu Pickup' || o.status === 'Dalam Pengiriman' : o.status === filter
-  );
-
-  return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 className="page-title">Pengiriman &amp; Pembaruan Resi</h1>
-          <p className="page-subtitle" style={{ marginBottom: 0 }}>Pantau seluruh paket aktif, konfirmasi pickup, dan unggah foto POD penerima.</p>
-        </div>
-        <span className="pill">Sep – Nov 2026 • {orders.length} Pengiriman</span>
-      </div>
-
-      <div className="kpi-grid">
-        <div className="kpi-card"><div className="kpi-label">Total Pengiriman</div><div className="kpi-value">{orders.length}</div></div>
-        <div className="kpi-card"><div className="kpi-label">Menunggu Pickup</div><div className="kpi-value" style={{ color: 'var(--orange)' }}>{orders.filter((o) => o.status === 'Menunggu Pickup').length}</div></div>
-        <div className="kpi-card"><div className="kpi-label">Dalam Pengiriman</div><div className="kpi-value" style={{ color: 'var(--blue)' }}>{orders.filter((o) => o.status === 'Dalam Pengiriman').length}</div></div>
-        <div className="kpi-card"><div className="kpi-label">Berhasil Diterima</div><div className="kpi-value" style={{ color: 'var(--green)' }}>{orders.filter((o) => o.status === 'Selesai').length}</div></div>
-      </div>
-
-      <div className="split-main">
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
-            <h3 style={{ fontSize: 16 }}>Daftar Pengiriman Aktif</h3>
-            <div style={{ display: 'flex', gap: 6 }}>
-              {['Semua', 'Menunggu Pickup', 'Dalam Pengiriman'].map((f) => (
-                <button key={f} className={`btn btn-sm ${filter === f ? 'btn-primary' : ''}`} onClick={() => setFilter(f)}>{f}</button>
-              ))}
-            </div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {active.map((o) => (
-              <div key={o.id} className="card-sm" style={{ background: selected?.id === o.id ? 'var(--blue-soft)' : 'var(--bg)', borderColor: selected?.id === o.id ? 'var(--blue)' : 'var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <div>
-                  <div style={{ fontWeight: 700 }}>{o.id} • {o.customerName}</div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>{o.courierName} • {o.trackingNumber}</div>
-                </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <span className="pill">{o.status}</span>
-                  <Link to={`/courier/rute/${o.id}`} className="btn btn-sm">Rute</Link>
-                  <button className="btn btn-sm" onClick={() => setSelected(o)}>Pilih</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="card">
-          <h3 style={{ marginBottom: 12, fontSize: 16 }}>Update Status &amp; Bukti (POD)</h3>
-          {selected ? (
-            <div>
-              <div className="card-sm" style={{ background: 'var(--bg)', marginBottom: 12 }}>
-                <div style={{ fontWeight: 700, color: 'var(--blue)' }}>{selected.id}</div>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{selected.customerName} • {selected.customerPhone}</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{selected.address}</div>
-              </div>
-              <div className="form-group"><label>Nomor Resi</label><input className="form-control" value={selected.trackingNumber} disabled /></div>
-              <div className="card-sm" style={{ background: 'var(--bg)', textAlign: 'center', marginBottom: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--blue)' }}>📷 Foto Bukti Serah Terima (POD) Siap</div>
-                <div style={{ fontSize: 11, color: 'var(--muted)' }}>IMG_POD_{selected.id}.JPG • GPS Terverifikasi</div>
-              </div>
-              <div className="form-group"><label>Catatan Kurir</label><input className="form-control" value={podNote} onChange={(e) => setPodNote(e.target.value)} /></div>
-              <button
-                className="btn btn-primary btn-full"
-                onClick={async () => {
-                  await api.updateOrder({
-                    id: selected.id,
-                    status: 'Selesai',
-                    pod: {
-                      photoName: `IMG_POD_${selected.id}.JPG`,
-                      gps: '-6.2607, 106.8142',
-                      receiver: selected.customerName,
-                      deliveredAt: '08 Des 2026, 23:10 WIB',
-                      note: podNote,
-                      verified: true
-                    }
-                  });
-                  await load();
-                  showToast(`${selected.id} ditandai Selesai + POD tersimpan!`);
-                }}
-              >
-                Simpan &amp; Tandai Diterima
-              </button>
-            </div>
-          ) : (
-            <div style={{ color: 'var(--muted)', fontSize: 13 }}>Pilih paket dari daftar di kiri.</div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function CourierPickupPage({ showToast }) {
-  const [orders, setOrders] = useState([]);
-  const [scanResi, setScanResi] = useState('');
-
-  async function load() {
-    const d = await api.getOrders('Menunggu Pickup');
-    setOrders(d.orders || []);
-  }
-  useEffect(() => { load(); }, []);
-
-  return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 className="page-title">Antrean Pickup Gudang ({orders.length} Paket)</h1>
-          <p className="page-subtitle" style={{ marginBottom: 0 }}>Gudang Utama MESGo Official — Jl. Kemang Raya No. 45, Jakarta Selatan</p>
-        </div>
-        <button
-          className="btn btn-primary"
-          disabled={orders.length === 0}
-          onClick={async () => {
-            await api.updateOrder({ action: 'pickup-all' });
-            await load();
-            showToast('Semua paket pickup berhasil diambil kurir!');
-          }}
-        >
-          Konfirmasi Pickup Semua ({orders.length})
-        </button>
-      </div>
-
-      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
-        {orders.length === 0 ? (
-          <div style={{ color: 'var(--muted)', fontSize: 13 }}>Semua antrean pickup sudah dijemput.</div>
-        ) : (
-          orders.map((o) => (
-            <div key={o.id} className="card-sm" style={{ background: 'var(--bg)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              <div>
-                <div style={{ fontWeight: 700 }}>{o.id} • OTP: {o.pickupOtp}</div>
-                <div style={{ fontSize: 13 }}>{o.customerName} • {o.address}</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{o.courierName} • Resi: {o.trackingNumber}</div>
-              </div>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={async () => {
-                  await api.updateOrder({ id: o.id, status: 'Dalam Pengiriman' });
-                  await load();
-                  showToast(`${o.id} di-pickup!`);
-                }}
-              >
-                Scan &amp; Pickup
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-
-      <form
-        className="card"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!scanResi.trim()) return;
-          await api.updateOrder({ trackingNumber: scanResi.trim(), status: 'Dalam Pengiriman' });
-          setScanResi('');
-          await load();
-          showToast('Resi berhasil di-pickup!');
-        }}
-        style={{ display: 'flex', gap: 10 }}
-      >
-        <input className="form-control" placeholder="Masukkan atau scan nomor resi (mis. SCB-261025-0020)..." value={scanResi} onChange={(e) => setScanResi(e.target.value)} />
-        <button className="btn btn-primary" type="submit">Proses Resi</button>
-      </form>
-    </div>
-  );
-}
-
-export function CourierRoutePage({ showToast }) {
-  const { orderId } = useParams();
-  const nav = useNavigate();
-  const [order, setOrder] = useState(null);
+  const loadOrders = async () => {
+    setLoading(true);
+    try {
+      const res = await api.getOrders();
+      setOrders(res.orders || []);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    api.getOrders().then((d) => setOrder(d.orders.find((o) => o.id === orderId) || d.orders[0]));
-  }, [orderId]);
+    loadOrders();
+  }, []);
 
-  if (!order) return <div className="card">Memuat rute...</div>;
+  const handlePickup = async (orderId) => {
+    const code = (codes[orderId] || '').trim();
+    if (!code) {
+      setError('Masukkan kode OTP gudang atau nomor resi terlebih dahulu.');
+      return;
+    }
+    setMsg('');
+    setError('');
+    try {
+      await api.pickupOrder(orderId, code);
+      setMsg(`Pickup pesanan ${orderId} terverifikasi! Status sekarang: Dalam Pengiriman.`);
+      loadOrders();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const pickupOrders = orders.filter((o) => o.status === 'Menunggu Pickup');
+  const activeDeliveries = orders.filter((o) => o.status === 'Dalam Pengiriman');
 
   return (
-    <div>
-      <div className="breadcrumb"><Link to="/courier">Pengiriman Aktif</Link> / <span>Rute {order.id}</span></div>
-      <h1 className="page-title">Pelacakan &amp; Rute — {order.id}</h1>
-      <p className="page-subtitle">{order.courierName} • Resi: {order.trackingNumber}</p>
+    <WorkspaceLayout
+      title="Tugas Pengiriman Kurir"
+      subtitle="Daftar paket yang ditugaskan khusus ke akun Anda. Verifikasi pickup per order menggunakan resi/OTP."
+      pickupCount={pickupOrders.length}
+      actions={
+        <Link to="/courier/rute" className="btn btn-primary btn-sm">
+          <MapPin size={14} /> Buka Rute &amp; Upload POD ({activeDeliveries.length})
+        </Link>
+      }
+    >
+      {msg && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#ECFDF5', color: '#065F46' }}>{msg}</div>}
+      {error && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#FEF2F2', color: '#B91C1C' }}>{error}</div>}
 
-      <div className="grid-2">
-        <div className="card">
-          <h3 style={{ marginBottom: 12, fontSize: 16 }}>Timeline Perjalanan Paket</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
-            <div style={{ color: 'var(--blue)', fontWeight: 700 }}>● Sedang diantar ke alamat penerima</div>
-            <div>✓ Tiba di Gudang Sortir Tujuan</div>
-            <div>✓ Di-pickup oleh kurir dari Gudang MESGo Official</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginBottom: 22 }}>
+        <div className="card" style={{ padding: 18 }}>
+          <div className="muted" style={{ fontSize: 12.5 }}>Menunggu Pickup Gudang</div>
+          <div style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>{pickupOrders.length} paket</div>
+        </div>
+        <div className="card" style={{ padding: 18 }}>
+          <div className="muted" style={{ fontSize: 12.5 }}>Sedang Dalam Pengiriman</div>
+          <div style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>{activeDeliveries.length} paket</div>
+        </div>
+        <div className="card" style={{ padding: 18 }}>
+          <div className="muted" style={{ fontSize: 12.5 }}>Selesai Terkirim</div>
+          <div style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>
+            {orders.filter((o) => o.status === 'Selesai').length} paket
           </div>
         </div>
-        <div className="card">
-          <h3 style={{ marginBottom: 10, fontSize: 16 }}>Informasi Penerima</h3>
-          <div style={{ fontWeight: 700 }}>{order.customerName} • {order.customerPhone}</div>
-          <div style={{ fontSize: 13, color: 'var(--muted)', margin: '6px 0 14px' }}>{order.address}</div>
-          <button
-            className="btn btn-primary btn-full"
-            onClick={async () => {
-              await api.updateOrder({
-                id: order.id,
-                status: 'Selesai',
-                pod: {
-                  photoName: `IMG_POD_${order.id}.JPG`,
-                  gps: '-6.2607, 106.8142',
-                  receiver: order.customerName,
-                  deliveredAt: '08 Des 2026, 23:12 WIB',
-                  note: 'Diterima langsung oleh penerima.',
-                  verified: true
-                }
-              });
-              showToast('Paket dikonfirmasi Diterima + POD!');
-              nav('/courier/riwayat');
-            }}
-          >
-            Konfirmasi Paket Diterima + POD
-          </button>
-        </div>
       </div>
-    </div>
+
+      {loading ? (
+        <div className="card" style={{ padding: 28, textAlign: 'center' }}>Memuat tugas kurir...</div>
+      ) : (
+        <div style={{ display: 'grid', gap: 18 }}>
+          <div className="card" style={{ padding: 20 }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 800 }}>
+              1. Antrean Pickup di Gudang ({pickupOrders.length})
+            </h3>
+            {pickupOrders.length === 0 ? (
+              <div className="muted">Tidak ada paket menunggu pickup untuk Anda.</div>
+            ) : (
+              <div style={{ display: 'grid', gap: 12 }}>
+                {pickupOrders.map((ord) => (
+                  <div key={ord.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: 14 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
+                      <div>
+                        <strong>{ord.id}</strong> • Resi: <strong>{ord.trackingNumber || '-'}</strong>
+                        <div className="muted" style={{ fontSize: 12.5 }}>
+                          Tujuan: {ord.address?.recipient} — {ord.address?.city}
+                        </div>
+                      </div>
+                      <span className="pill pill-amber">Menunggu Pickup</span>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                      <input
+                        className="input-soft"
+                        style={{ flex: 1, minWidth: 220, height: 38 }}
+                        placeholder="Masukkan OTP Gudang atau Nomor Resi (cth: MSX-...)"
+                        value={codes[ord.id] || ''}
+                        onChange={(e) => setCodes({ ...codes, [ord.id]: e.target.value })}
+                      />
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => handlePickup(ord.id)}>
+                        <Truck size={14} /> Verifikasi &amp; Pickup
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="card" style={{ padding: 20 }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 800 }}>
+              2. Sedang Dalam Pengiriman ({activeDeliveries.length})
+            </h3>
+            {activeDeliveries.length === 0 ? (
+              <div className="muted">Belum ada paket dalam pengantaran aktif.</div>
+            ) : (
+              <div style={{ display: 'grid', gap: 10 }}>
+                {activeDeliveries.map((ord) => (
+                  <div
+                    key={ord.id}
+                    style={{
+                      border: '1px solid #E2E8F0',
+                      borderRadius: 12,
+                      padding: 14,
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 10
+                    }}
+                  >
+                    <div>
+                      <strong>{ord.id}</strong> ({ord.trackingNumber})
+                      <div className="muted" style={{ fontSize: 12.5 }}>
+                        {ord.address?.recipient} ({ord.address?.phone}) — {ord.address?.address}, {ord.address?.city}
+                      </div>
+                    </div>
+                    <Link to={`/courier/rute?orderId=${ord.id}`} className="btn btn-primary btn-sm">
+                      <PackageCheck size={14} /> Upload POD &amp; Selesaikan
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </WorkspaceLayout>
+  );
+}
+
+export function CourierRoutePage() {
+  const [searchParams] = useSearchParams();
+  const [orders, setOrders] = useState([]);
+  const [selectedId, setSelectedId] = useState('');
+  const [receiverName, setReceiverName] = useState('');
+  const [gps, setGps] = useState('-6.2246, 106.8097');
+  const [note, setNote] = useState('');
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+
+  const loadDeliveries = async () => {
+    const res = await api.getOrders({ status: 'Dalam Pengiriman' });
+    const list = res.orders || [];
+    setOrders(list);
+    const paramId = searchParams.get('orderId');
+    const chosen = list.find((o) => o.id === paramId) || list[0];
+    if (chosen) {
+      setSelectedId(chosen.id);
+      setReceiverName(chosen.address?.recipient || '');
+    }
+  };
+
+  useEffect(() => {
+    loadDeliveries();
+  }, []);
+
+  const activeOrder = orders.find((o) => o.id === selectedId) || orders[0] || null;
+  const pickupOrdersCount = 0;
+
+  const handleGetGps = () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGps(`${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`);
+      },
+      () => {
+        setGps('-6.2615, 106.8106');
+      }
+    );
+  };
+
+  const handleSubmitPod = async (e) => {
+    e.preventDefault();
+    if (!activeOrder) return;
+    if (!photoFile) {
+      setError('Foto Proof of Delivery wajib diunggah.');
+      return;
+    }
+
+    setError('');
+    setMsg('');
+    setSubmitting(true);
+    try {
+      const fd = new FormData();
+      fd.append('receiverName', receiverName.trim());
+      fd.append('gps', gps.trim());
+      fd.append('note', note.trim());
+      fd.append('photo', photoFile);
+
+      await api.deliverOrder(activeOrder.id, fd);
+      setMsg(`POD untuk pesanan ${activeOrder.id} berhasil disimpan! Status pesanan kini Selesai.`);
+      setPhotoFile(null);
+      setPhotoPreview('');
+      setNote('');
+      loadDeliveries();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <WorkspaceLayout
+      title="Detail Rute & Proof of Delivery (POD)"
+      subtitle="Unggah foto bukti penerimaan paket, lokasi GPS, dan nama penerima."
+      pickupCount={pickupOrdersCount}
+    >
+      {msg && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#ECFDF5', color: '#065F46' }}>{msg}</div>}
+      {error && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#FEF2F2', color: '#B91C1C' }}>{error}</div>}
+
+      {!activeOrder ? (
+        <div className="card" style={{ padding: 32, textAlign: 'center' }}>
+          <p className="muted" style={{ marginBottom: 12 }}>Tidak ada pengiriman aktif saat ini.</p>
+          <Link to="/courier" className="btn btn-primary btn-sm">Cek Antrean Pickup</Link>
+        </div>
+      ) : (
+        <div className="pdp-bottom-grid" style={{ marginTop: 0 }}>
+          <div className="card" style={{ padding: 20 }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 800 }}>Pilih Paket Pengantaran</h3>
+            <div style={{ display: 'grid', gap: 8, marginBottom: 16 }}>
+              {orders.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedId(o.id);
+                    setReceiverName(o.address?.recipient || '');
+                  }}
+                  style={{
+                    textAlign: 'left',
+                    padding: 12,
+                    borderRadius: 10,
+                    border: activeOrder.id === o.id ? '1.5px solid #2563EB' : '1px solid #E2E8F0',
+                    background: activeOrder.id === o.id ? '#EFF6FF' : '#FFFFFF',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <strong>{o.id}</strong> ({o.trackingNumber})
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    {o.address?.recipient} • {o.address?.city}
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div style={{ background: '#F8FAFC', borderRadius: 12, padding: 14, fontSize: 13.5 }}>
+              <strong>Tujuan Pengantaran:</strong>
+              <div>{activeOrder.address?.recipient} ({activeOrder.address?.phone})</div>
+              <div className="muted">{activeOrder.address?.address}, {activeOrder.address?.city}</div>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmitPod} className="card" style={{ padding: 20, display: 'grid', gap: 12 }}>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Formulir Bukti Serah Terima (POD)</h3>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 5 }}>Nama Penerima Paket</label>
+              <input
+                className="input-soft"
+                value={receiverName}
+                onChange={(e) => setReceiverName(e.target.value)}
+                placeholder="Nama penerima di lokasi"
+                required
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 5 }}>Koordinat GPS</label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input className="input-soft" value={gps} onChange={(e) => setGps(e.target.value)} required />
+                <button type="button" className="btn btn-outline btn-sm" onClick={handleGetGps}>
+                  <Navigation size={14} /> GPS
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 5 }}>Foto Bukti POD (Wajib)</label>
+              <label className="btn btn-outline btn-full btn-sm" style={{ cursor: 'pointer', justifyContent: 'center' }}>
+                <Upload size={15} /> {photoFile ? photoFile.name : 'Pilih Foto Kamera / Galeri'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    setPhotoFile(file || null);
+                    if (file) setPhotoPreview(URL.createObjectURL(file));
+                  }}
+                />
+              </label>
+              {photoPreview && (
+                <img
+                  src={photoPreview}
+                  alt="Preview POD"
+                  style={{ width: '100%', maxHeight: 180, objectFit: 'cover', borderRadius: 10, marginTop: 10 }}
+                />
+              )}
+            </div>
+
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 5 }}>Catatan Pengiriman</label>
+              <textarea
+                rows={2}
+                className="input-soft"
+                style={{ height: 'auto', padding: 10 }}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Diterima langsung / dititip di pos satpam..."
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+              <CheckCircle2 size={16} /> {submitting ? 'Menyimpan POD...' : 'Simpan POD & Selesaikan Pengiriman'}
+            </button>
+          </form>
+        </div>
+      )}
+    </WorkspaceLayout>
   );
 }
 
 export function CourierHistoryPage() {
   const [orders, setOrders] = useState([]);
-  const [previewOrder, setPreviewOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.getOrders().then((d) => setOrders((d.orders || []).filter((o) => o.pod || o.status === 'Selesai' || o.status === 'Komplain')));
+    api
+      .getOrders({ status: 'Selesai' })
+      .then((res) => setOrders(res.orders || []))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
-    <div>
-      <h1 className="page-title">Riwayat Terkirim &amp; Bukti Serah Terima (POD)</h1>
-      <p className="page-subtitle">Arsip pengiriman selesai beserta dokumentasi foto penerimaan paket.</p>
-
-      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {orders.map((o) => (
-          <div key={o.id} className="card-sm" style={{ background: 'var(--bg)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <div>
-              <div style={{ fontWeight: 700 }}>{o.id} • {o.customerName}</div>
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>{o.courierName} • {o.trackingNumber}</div>
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span className={`pill ${o.status === 'Komplain' ? 'pill-red' : 'pill-green'}`}>
-                {o.status === 'Komplain' ? 'Diterima (Ada Komplain)' : 'Foto POD Terverifikasi'}
-              </span>
-              <button className="btn btn-sm" onClick={() => setPreviewOrder(o)}>Lihat Foto POD</button>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {previewOrder && (
-        <div className="modal-backdrop" onClick={() => setPreviewOrder(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 style={{ fontSize: 16 }}>Preview Bukti Foto POD — {previewOrder.id}</h3>
-              <span className="pill pill-green">Terverifikasi ✓</span>
-            </div>
-            <div className="card-sm" style={{ background: 'var(--bg)', textAlign: 'center', padding: 28, marginBottom: 14 }}>
-              <span className="pill" style={{ marginBottom: 8 }}>{previewOrder.pod?.photoName || `IMG_POD_${previewOrder.id}.JPG`}</span>
-              <div style={{ fontWeight: 700 }}>[ Foto Bukti Paket Diterima di Alamat Tujuan ]</div>
-              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
-                {previewOrder.pod?.deliveredAt || previewOrder.date} • GPS: {previewOrder.pod?.gps || '-6.2607, 106.8142'}
+    <WorkspaceLayout title="Riwayat Pengiriman Selesai" subtitle="Arsip paket yang telah selesai diantar beserta bukti POD.">
+      {loading ? (
+        <div className="card" style={{ padding: 24 }}>Memuat riwayat...</div>
+      ) : orders.length === 0 ? (
+        <div className="card" style={{ padding: 28, textAlign: 'center' }}>Belum ada pengiriman selesai.</div>
+      ) : (
+        <div style={{ display: 'grid', gap: 14 }}>
+          {orders.map((ord) => (
+            <div key={ord.id} className="card" style={{ padding: 18, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
+              {ord.pod?.photoUrl && (
+                <img
+                  src={ord.pod.photoUrl}
+                  alt="POD"
+                  style={{ width: 110, height: 82, objectFit: 'cover', borderRadius: 8, border: '1px solid #E2E8F0' }}
+                />
+              )}
+              <div style={{ flex: 1 }}>
+                <strong>{ord.id}</strong> • {ord.trackingNumber}
+                <div style={{ fontSize: 13, marginTop: 2 }}>
+                  Penerima: <strong>{ord.pod?.receiverName || ord.address?.recipient}</strong>
+                </div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  GPS: {ord.pod?.gps || '-'} • {formatDateTime(ord.deliveredAt)}
+                </div>
               </div>
+              <span className="pill pill-green">Selesai</span>
             </div>
-            <div style={{ fontSize: 13, marginBottom: 14 }}>
-              <div><b>Penerima:</b> {previewOrder.pod?.receiver || previewOrder.customerName}</div>
-              <div><b>Alamat:</b> {previewOrder.address}</div>
-              <div><b>Catatan:</b> {previewOrder.pod?.note || 'Paket diterima dalam kondisi baik.'}</div>
-            </div>
-            <button className="btn btn-primary btn-full" onClick={() => setPreviewOrder(null)}>← Kembali ke Riwayat POD</button>
-          </div>
+          ))}
         </div>
       )}
-    </div>
-  );
-}
-
-export function CourierProfilePage() {
-  return (
-    <div>
-      <h1 className="page-title">Profil &amp; Pengaturan Kurir</h1>
-      <p className="page-subtitle">Kelola identitas kurir mitra, kendaraan operasional, dan wilayah tugas.</p>
-      <div className="grid-2">
-        <div className="card">
-          <h3 style={{ marginBottom: 8 }}>Budi Santoso</h3>
-          <div style={{ fontSize: 13, color: 'var(--blue)', fontWeight: 600, marginBottom: 8 }}>ID: KUR-SCB-0412 • SiCepat BEST</div>
-          <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12 }}>Armada: Motor Operasional • B 4821 KRG • Jakarta Selatan</div>
-          <span className="pill pill-green">SIM &amp; STNK Terverifikasi ✓</span>
-        </div>
-        <div className="card">
-          <h3 style={{ marginBottom: 12 }}>Performa Pengiriman</h3>
-          <div style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div>Ketepatan Waktu Antar: <b>98,4% SLA Terpenuhi</b></div>
-            <div>Total Paket Terkirim: <b>21 Paket</b></div>
-            <div>Rating Penerima: <b>4,9 / 5,0 (19 ulasan)</b></div>
-          </div>
-        </div>
-      </div>
-    </div>
+    </WorkspaceLayout>
   );
 }

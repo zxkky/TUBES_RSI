@@ -1,6 +1,13 @@
 node_modules/
 .next/
 dist/
-.env*
+.env
+.env.*
+!.env.example
+!backend/.env.example
 backend/data/*.json
+backend/public/uploads/*
+!backend/public/uploads/.gitkeep
+backend/uploads/*
+!backend/uploads/.gitkeep
 *.log

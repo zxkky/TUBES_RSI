@@ -1,289 +1,435 @@
-import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  ShoppingBag,
-  Search,
-  MessageCircle,
-  ShoppingCart,
-  Bell,
-  ChevronDown,
-  Home,
-  Grid,
-  Tag,
-  ClipboardList,
-  User,
-  Package,
   BarChart3,
+  CheckCircle2,
+  CreditCard,
+  Heart,
+  Inbox,
+  LogOut,
+  MapPin,
+  Menu,
+  MessageSquare,
+  Package,
+  Search,
+  ShoppingBag,
+  Store,
+  Tag,
   Truck,
-  Wallet,
-  Headphones,
-  AlertTriangle,
-  Settings,
-  Megaphone,
+  User,
   Warehouse,
-  HelpCircle,
-  LogOut
+  X
 } from 'lucide-react';
+import { getDefaultRouteForUser, useAuth } from '../context/AuthContext';
 
-export function MesgoBrand({ size = 32, dark = false }) {
+export function getInitials(name = 'MG') {
+  const parts = String(name)
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'MG';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+export function MesgoBrand({ to = '/', dark = true, standalone = false }) {
+  if (standalone) {
+    return (
+      <Link
+        to={to}
+        style={{
+          display: 'inline-block',
+          fontSize: 24,
+          fontWeight: 800,
+          letterSpacing: '-0.03em',
+          color: '#2563EB',
+          textDecoration: 'none'
+        }}
+      >
+        MESGo
+      </Link>
+    );
+  }
+
   return (
-    <span className="navbar-brand" style={{ color: dark ? '#0F1729' : '#2563EB' }}>
-      <span className="brand-icon" style={{ width: size, height: size }}>
-        <ShoppingBag size={Math.round(size * 0.56)} />
+    <Link to={to} className="brand-link">
+      <span className="brand-badge">
+        <ShoppingBag size={17} strokeWidth={2.2} />
       </span>
-      <span>MESGo</span>
-    </span>
+      <span
+        className="brand-text"
+        style={{ color: dark ? '#0F1729' : '#2563EB' }}
+      >
+        MESGo
+      </span>
+    </Link>
   );
 }
 
-export function StorefrontLayout({ children, cartCount = 0, user, onSwitchPortal }) {
-  const { pathname } = useLocation();
-  const nav = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQ, setSearchQ] = useState('');
+export function StorefrontLayout({ children, fullBleed = false }) {
+  const { user, cartCount, logout } = useAuth();
+  const [searchInput, setSearchInput] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
 
-  const initials = (user?.name || 'Ayu Pratiwi')
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const q = searchInput.trim();
+    navigate(q ? `/katalog?q=${encodeURIComponent(q)}` : '/katalog');
+    setMobileMenuOpen(false);
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   return (
-    <div>
-      <header className="navbar">
-        <div className="navbar-inner">
-          <Link to="/home"><MesgoBrand /></Link>
+    <div className="sf-root">
+      <header className="sf-header">
+        <div className="sf-header-inner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
+            <MesgoBrand to="/" dark />
+            <nav className="sf-nav hide-mobile">
+              <NavLink to="/" end className={({ isActive }) => `sf-nav-link ${isActive ? 'active' : ''}`}>
+                Beranda
+              </NavLink>
+              <NavLink to="/katalog" className={({ isActive }) => `sf-nav-link ${isActive ? 'active' : ''}`}>
+                Katalog
+              </NavLink>
+              <NavLink to="/promo" className={({ isActive }) => `sf-nav-link ${isActive ? 'active' : ''}`}>
+                Promo
+              </NavLink>
+              {(!user || user.role === 'pembeli') && (
+                <NavLink to="/pesanan" className={({ isActive }) => `sf-nav-link ${isActive ? 'active' : ''}`}>
+                  Pesanan
+                </NavLink>
+              )}
+              <NavLink to="/bantuan" className={({ isActive }) => `sf-nav-link ${isActive ? 'active' : ''}`}>
+                Bantuan
+              </NavLink>
+            </nav>
+          </div>
 
-          <nav className="navbar-nav">
-            <Link to="/home" className={pathname === '/home' ? 'active' : ''}>Beranda</Link>
-            <Link to="/katalog" className={pathname === '/katalog' ? 'active' : ''}>Kategori</Link>
-            <Link to="/promo" className={pathname === '/promo' ? 'active' : ''}>Promo</Link>
-            <Link to="/tentang" className={pathname === '/tentang' ? 'active' : ''}>Tentang</Link>
-          </nav>
+          <div className="sf-actions">
+            <form onSubmit={handleSearch} className="sf-search hide-mobile">
+              <Search size={15} className="sf-search-icon" />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Cari gadget, audio, SKU..."
+                aria-label="Cari produk"
+              />
+            </form>
 
-          <div className="navbar-actions">
-            {searchOpen ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  nav(`/katalog?q=${encodeURIComponent(searchQ)}`);
-                  setSearchOpen(false);
-                }}
-                style={{ display: 'flex', gap: 6 }}
-              >
-                <input
-                  className="form-control"
-                  style={{ padding: '6px 10px', width: 180, fontSize: 13 }}
-                  placeholder="Cari produk..."
-                  value={searchQ}
-                  onChange={(e) => setSearchQ(e.target.value)}
-                  autoFocus
-                />
-              </form>
+            {user?.role === 'pembeli' ? (
+              <>
+                <Link to="/wishlist" className="icon-btn" title="Wishlist" aria-label="Wishlist">
+                  <Heart size={18} />
+                </Link>
+                <Link to="/chat" className="icon-btn" title="Chat CS" aria-label="Chat CS">
+                  <MessageSquare size={18} />
+                </Link>
+                <Link to="/keranjang" className="icon-btn" title="Keranjang" aria-label="Keranjang">
+                  <ShoppingBag size={18} />
+                  {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
+                </Link>
+                <Link
+                  to="/pengaturan"
+                  className="btn btn-outline btn-sm hide-mobile"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <User size={14} />
+                  <span>{user.name.split(' ')[0]}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="icon-btn hide-mobile"
+                  title="Keluar"
+                  aria-label="Keluar"
+                >
+                  <LogOut size={16} />
+                </button>
+              </>
+            ) : user ? (
+              <div className="hide-mobile" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Link to={getDefaultRouteForUser(user)} className="btn btn-primary btn-sm">
+                  Workspace Saya
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="btn btn-outline btn-sm"
+                  aria-label="Keluar"
+                >
+                  Keluar
+                </button>
+              </div>
             ) : (
-              <button className="icon-btn" title="Cari Produk" onClick={() => setSearchOpen(true)}>
-                <Search size={18} />
-              </button>
-            )}
-            <Link to="/chat" className="icon-btn" title="Chat & Diskusi">
-              <MessageCircle size={18} />
-            </Link>
-            <Link to="/keranjang" className="icon-btn" title="Keranjang Belanja">
-              <ShoppingCart size={18} />
-              {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
-            </Link>
-
-            <button className="user-trigger" onClick={() => setMenuOpen(!menuOpen)}>
-              <div className="user-avatar">{initials}</div>
-              <span style={{ fontWeight: 600, fontSize: 13 }}>{(user?.name || 'Ayu').split(' ')[0]}</span>
-              <ChevronDown size={14} style={{ color: 'var(--muted)' }} />
-            </button>
-
-            {menuOpen && (
-              <div className="user-menu" onMouseLeave={() => setMenuOpen(false)}>
-                <div className="user-menu-head">
-                  <div style={{ fontWeight: 700, fontSize: 13 }}>{user?.name || 'Ayu Pratiwi'}</div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>{user?.email || 'ayu.pratiwi@example.com'}</div>
-                </div>
-                <Link to="/profil" className="user-menu-item" onClick={() => setMenuOpen(false)}>Profil &amp; Keamanan</Link>
-                <Link to="/pesanan" className="user-menu-item" onClick={() => setMenuOpen(false)}>Riwayat Pesanan</Link>
-                <Link to="/wishlist" className="user-menu-item" onClick={() => setMenuOpen(false)}>Wishlist Saya</Link>
-                <Link to="/alamat" className="user-menu-item" onClick={() => setMenuOpen(false)}>Alamat Pengiriman</Link>
-                <Link to="/bantuan" className="user-menu-item" onClick={() => setMenuOpen(false)}>Pusat Bantuan</Link>
-                <hr className="user-menu-sep" />
-                <div style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase' }}>Portal Workspace</div>
-                <button className="user-menu-item" onClick={() => { setMenuOpen(false); onSwitchPortal('penjual'); }}>Seller Center (Penjual)</button>
-                <button className="user-menu-item" onClick={() => { setMenuOpen(false); onSwitchPortal('internal'); }}>Workspace Internal</button>
-                <button className="user-menu-item" onClick={() => { setMenuOpen(false); onSwitchPortal('kurir'); }}>Portal Mitra Kurir</button>
-                <hr className="user-menu-sep" />
-                <Link to="/login" className="user-menu-item" style={{ color: 'var(--red)' }} onClick={() => setMenuOpen(false)}>
-                  <span>Keluar</span>
-                  <LogOut size={14} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Link to="/login" className="btn btn-outline btn-sm">
+                  Masuk
+                </Link>
+                <Link to="/register" className="btn btn-primary btn-sm hide-mobile">
+                  Daftar
                 </Link>
               </div>
             )}
+
+            <button
+              type="button"
+              className="icon-btn show-mobile-only"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Toggle Menu"
+            >
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <div className="sf-mobile-drawer">
+            <form onSubmit={handleSearch} className="sf-search" style={{ width: '100%', marginBottom: 12 }}>
+              <Search size={15} className="sf-search-icon" />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Cari gadget, audio, SKU..."
+              />
+            </form>
+            <div style={{ display: 'grid', gap: 8 }}>
+              <Link to="/" onClick={() => setMobileMenuOpen(false)}>Beranda</Link>
+              <Link to="/katalog" onClick={() => setMobileMenuOpen(false)}>Katalog</Link>
+              <Link to="/promo" onClick={() => setMobileMenuOpen(false)}>Promo</Link>
+              <Link to="/bantuan" onClick={() => setMobileMenuOpen(false)}>Bantuan</Link>
+              {user?.role === 'pembeli' ? (
+                <>
+                  <Link to="/pesanan" onClick={() => setMobileMenuOpen(false)}>Riwayat Pesanan</Link>
+                  <Link to="/pengaturan" onClick={() => setMobileMenuOpen(false)}>Pengaturan Akun ({user.name})</Link>
+                  <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
+                    Keluar
+                  </button>
+                </>
+              ) : user ? (
+                <Link to={getDefaultRouteForUser(user)} onClick={() => setMobileMenuOpen(false)}>
+                  Masuk Workspace ({user.name})
+                </Link>
+              ) : (
+                <>
+                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}>Masuk</Link>
+                  <Link to="/register" onClick={() => setMobileMenuOpen(false)}>Daftar Akun</Link>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
-      <div className="page-wrapper">
-        <main className="page-content">{children}</main>
-      </div>
+      <main className={fullBleed ? 'sf-main-bleed' : 'sf-main'}>{children}</main>
 
       <footer className="sf-footer">
-        <div className="footer-inner">
-          <span className="footer-left">© 2026 MESGo • Belanja aman, setiap hari.</span>
-          <div className="footer-right">
-            <Link to="/bantuan">Pusat bantuan</Link>
-            <Link to="/kebijakan">Kebijakan privasi</Link>
-            <Link to="/kebijakan">Syarat &amp; ketentuan</Link>
-            <Link to="/tentang">Tentang MESGo</Link>
+        <div className="sf-footer-inner">
+          <div>
+            <MesgoBrand to="/" dark />
+            <p className="muted" style={{ marginTop: 10, maxWidth: 290, fontSize: 13 }}>
+              Platform e-commerce teknologi dan perangkat produktivitas dengan jaminan pengiriman terintegrasi.
+            </p>
+          </div>
+          <div>
+            <div className="footer-heading">Belanja</div>
+            <div className="footer-links">
+              <Link to="/katalog">Semua Produk</Link>
+              <Link to="/promo">Promo &amp; Voucher</Link>
+              <Link to="/bantuan">Pusat Bantuan</Link>
+            </div>
+          </div>
+          <div>
+            <div className="footer-heading">Informasi</div>
+            <div className="footer-links">
+              <Link to="/kebijakan">Kebijakan Pengembalian</Link>
+              <Link to="/tentang">Tentang MESGo</Link>
+              <Link to="/chat">Hubungi CS</Link>
+            </div>
+          </div>
+          <div>
+            <div className="footer-heading">Akun Pembeli</div>
+            <div className="footer-links">
+              {user ? (
+                <>
+                  <Link to={getDefaultRouteForUser(user)}>Halaman Utama</Link>
+                  {user.role === 'pembeli' && <Link to="/pesanan">Pesanan Saya</Link>}
+                </>
+              ) : (
+                <>
+                  <Link to="/login">Masuk Akun</Link>
+                  <Link to="/register">Daftar Baru</Link>
+                  <Link to="/lupa-password">Lupa Password</Link>
+                </>
+              )}
+            </div>
           </div>
         </div>
+        <div className="sf-footer-bottom">
+          <span>© {new Date().getFullYear()} MESGo Platform. Seluruh hak cipta dilindungi.</span>
+          <span>Pembayaran Aman • MySQL + Prisma</span>
+        </div>
       </footer>
-
-      <nav className="mob-bottom-nav">
-        <Link to="/home" className={`mob-tab ${pathname === '/home' ? 'active' : ''}`}><Home size={18} />Beranda</Link>
-        <Link to="/katalog" className={`mob-tab ${pathname === '/katalog' ? 'active' : ''}`}><Grid size={18} />Katalog</Link>
-        <Link to="/promo" className={`mob-tab ${pathname === '/promo' ? 'active' : ''}`}><Tag size={18} />Promo</Link>
-        <Link to="/pesanan" className={`mob-tab ${pathname.startsWith('/pesanan') ? 'active' : ''}`}><ClipboardList size={18} />Pesanan</Link>
-        <Link to="/profil" className={`mob-tab ${pathname === '/profil' ? 'active' : ''}`}><User size={18} />Akun</Link>
-      </nav>
     </div>
   );
 }
 
-const SELLER_MENU = [
-  { to: '/seller', label: 'Kelola Produk & Media', icon: Package },
-  { to: '/seller/pesanan', label: 'Pesanan Masuk', icon: ClipboardList },
-  { to: '/seller/performa', label: 'Performa Toko', icon: BarChart3 }
-];
+const DIVISION_LABELS = {
+  marketing: 'Divisi Marketing',
+  gudang: 'Divisi Gudang',
+  keuangan: 'Divisi Keuangan',
+  cs: 'Divisi Customer Service'
+};
 
-const INTERNAL_MENU = [
-  { to: '/internal', label: 'Executive Summary', icon: BarChart3 },
-  { to: '/internal/marketing', label: 'Marketing & Pemasaran', icon: Megaphone },
-  { to: '/internal/gudang', label: 'Gudang / Inventory', icon: Warehouse },
-  { to: '/internal/kurir', label: 'Penugasan Kurir', icon: Truck },
-  { to: '/internal/keuangan', label: 'Keuangan / Financial', icon: Wallet },
-  { to: '/internal/support', label: 'Inbox Live Support', icon: Headphones },
-  { to: '/internal/komplain', label: 'Tiket Komplain & Retur', icon: AlertTriangle }
-];
+function getSidebarItems(user, pickupCount = 0) {
+  if (!user) return [];
+  if (user.role === 'penjual') {
+    return [
+      { to: '/seller', label: 'Dashboard Toko', icon: Store, end: true },
+      { to: '/seller/produk', label: 'Daftar Produk', icon: Package },
+      { to: '/seller/diskusi', label: 'Diskusi Produk', icon: MessageSquare },
+      { to: '/seller/pesanan', label: 'Pesanan Toko', icon: ShoppingBag }
+    ];
+  }
+  if (user.role === 'kurir') {
+    return [
+      { to: '/courier', label: 'Tugas Pengiriman', icon: Truck, badge: pickupCount, end: true },
+      { to: '/courier/rute', label: 'Detail & Rute Paket', icon: MapPin },
+      { to: '/courier/riwayat', label: 'Riwayat Pengiriman', icon: CheckCircle2 }
+    ];
+  }
+  if (user.role === 'internal') {
+    const base = [{ to: '/internal', label: 'Executive Summary', icon: BarChart3, end: true }];
+    if (user.division === 'marketing') {
+      base.push({ to: '/internal/promo', label: 'Kampanye & Voucher', icon: Tag });
+    } else if (user.division === 'gudang') {
+      base.push(
+        { to: '/internal/stok', label: 'Stok & Audit Gudang', icon: Warehouse },
+        { to: '/internal/pesanan', label: 'Penugasan Kurir', icon: Truck }
+      );
+    } else if (user.division === 'keuangan') {
+      base.push({ to: '/internal/keuangan', label: 'Verifikasi Pembayaran', icon: CreditCard });
+    } else if (user.division === 'cs') {
+      base.push({ to: '/internal/inbox', label: 'Inbox CS & Komplain', icon: Inbox });
+    }
+    return base;
+  }
+  return [];
+}
 
-const COURIER_MENU = [
-  { to: '/courier', label: 'Pengiriman Aktif', icon: Truck },
-  { to: '/courier/pickup', label: 'Menunggu Pickup (2)', icon: Package },
-  { to: '/courier/riwayat', label: 'Riwayat & Bukti POD', icon: ClipboardList },
-  { to: '/courier/profil', label: 'Profil Kurir', icon: User }
-];
+export function WorkspaceLayout({ title, subtitle, actions, pickupCount = 0, children }) {
+  const { user, logout } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const navigate = useNavigate();
 
-export function WorkspaceLayout({ portal = 'internal', breadcrumb, onSwitchPortal, children }) {
-  const { pathname } = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const navItems = getSidebarItems(user, pickupCount);
+  const roleLabel =
+    user?.role === 'penjual'
+      ? user.storeName || 'Seller Center'
+      : user?.role === 'kurir'
+        ? 'Portal Kurir'
+        : user?.role === 'internal'
+          ? `Internal • ${DIVISION_LABELS[user.division] || 'Workspace'}`
+          : 'Workspace';
 
-  const menu = portal === 'seller' ? SELLER_MENU : portal === 'courier' ? COURIER_MENU : INTERNAL_MENU;
-  const tag = portal === 'seller' ? 'SELLER CENTER' : portal === 'courier' ? 'WORKSPACE KURIR' : 'WORKSPACE INTERNAL';
-  const subLabel = portal === 'seller' ? 'MESGo Official' : portal === 'courier' ? 'Operasional Kurir' : 'Operasional';
-  const avatarText = portal === 'seller' ? 'MO' : portal === 'courier' ? 'KR' : 'DS';
-  const userName = portal === 'seller' ? 'MESGo Official' : portal === 'courier' ? 'Budi Santoso' : 'Dina Sari';
-  const avatarBg = portal === 'courier' || portal === 'internal' ? 'var(--teal)' : 'var(--blue)';
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   return (
-    <div className="internal-layout">
-      <aside className="sidebar">
-        <Link to="/home" className="sidebar-brand">
-          <div className="brand-icon"><ShoppingBag size={16} /></div>
-          <span>MESGo</span>
-        </Link>
+    <div className="ws-root">
+      <aside className={`ws-sidebar ${sidebarOpen ? 'open' : ''}`}>
+        <div className="ws-sidebar-top">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+            <MesgoBrand to={getDefaultRouteForUser(user)} dark />
+            <button
+              type="button"
+              className="icon-btn show-mobile-only"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Tutup Menu"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <div className="ws-role-pill">{roleLabel}</div>
+        </div>
 
-        <div className="sidebar-label">{tag}</div>
-        <div className="sidebar-label" style={{ paddingTop: 2, color: 'var(--blue)' }}>{subLabel}</div>
-
-        <nav className="sidebar-menu">
-          {menu.map((m) => {
-            const Icon = m.icon;
-            const active =
-              pathname === m.to ||
-              (m.to !== '/internal' && m.to !== '/seller' && m.to !== '/courier' && pathname.startsWith(m.to));
+        <nav className="ws-nav">
+          {navItems.map((item) => {
+            const Icon = item.icon;
             return (
-              <Link key={m.to} to={m.to} className={`sidebar-item ${active ? 'active' : ''}`}>
-                <Icon size={17} />
-                <span>{m.label}</span>
-              </Link>
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) => `ws-nav-item ${isActive ? 'active' : ''}`}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                  <Icon size={17} />
+                  <span>{item.label}</span>
+                </span>
+                {item.badge > 0 && <span className="pill pill-blue">{item.badge}</span>}
+              </NavLink>
             );
           })}
         </nav>
 
-        <hr className="sidebar-divider" />
-        <nav className="sidebar-menu">
-          {portal === 'internal' && (
-            <Link to="/internal/pengaturan" className={`sidebar-item ${pathname === '/internal/pengaturan' ? 'active' : ''}`}>
-              <Settings size={17} /><span>Pengaturan workspace</span>
-            </Link>
-          )}
-          <Link to="/bantuan" className="sidebar-item">
-            <HelpCircle size={17} /><span>Pusat bantuan</span>
-          </Link>
-          <Link to="/home" className="sidebar-item">
-            <Home size={17} /><span>Kembali ke Toko MESGo</span>
-          </Link>
-        </nav>
-
-        <div className="sidebar-footer-box">
-          {portal === 'courier'
-            ? 'Mitra resmi: JNE REG, J&T Express, SiCepat BEST.'
-            : 'Akses internal terbatas. Aktivitas tercatat untuk keamanan.'}
+        <div className="ws-sidebar-footer">
+          <div className="ws-user-card">
+            <div className="ws-avatar">{getInitials(user?.name)}</div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {user?.name || 'Pengguna'}
+              </div>
+              <div className="muted" style={{ fontSize: 11, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {user?.email || roleLabel}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="btn btn-outline btn-full btn-sm"
+            style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+          >
+            <LogOut size={14} />
+            <span>Keluar Akun</span>
+          </button>
         </div>
       </aside>
 
-      <div className="internal-main">
-        <header className="internal-topbar">
-          <div style={{ fontSize: 14, color: 'var(--muted)' }}>{breadcrumb}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, position: 'relative' }}>
-            <span className="pill pill-muted">Data simulasi</span>
-            <Link to="/internal/komplain" className="icon-btn" title="Notifikasi"><Bell size={18} /></Link>
-            <button className="user-trigger" onClick={() => setMenuOpen(!menuOpen)}>
-              <div className="user-avatar" style={{ background: avatarBg }}>{avatarText}</div>
-              <span style={{ fontSize: 13, fontWeight: 600 }}>{userName}</span>
-              <ChevronDown size={14} style={{ color: 'var(--muted)' }} />
-            </button>
+      {sidebarOpen && <div className="ws-backdrop" onClick={() => setSidebarOpen(false)} />}
 
-            {menuOpen && (
-              <div className="user-menu" onMouseLeave={() => setMenuOpen(false)}>
-                <div className="user-menu-head">
-                  <div style={{ fontWeight: 700, fontSize: 13 }}>{userName}</div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>{tag}</div>
-                </div>
-                <button className="user-menu-item" onClick={() => { setMenuOpen(false); onSwitchPortal('pembeli'); }}>Storefront Pembeli</button>
-                <button className="user-menu-item" onClick={() => { setMenuOpen(false); onSwitchPortal('penjual'); }}>Seller Center (Penjual)</button>
-                <button className="user-menu-item" onClick={() => { setMenuOpen(false); onSwitchPortal('internal'); }}>Workspace Internal</button>
-                <button className="user-menu-item" onClick={() => { setMenuOpen(false); onSwitchPortal('kurir'); }}>Portal Mitra Kurir</button>
-                <hr className="user-menu-sep" />
-                <Link to="/login" className="user-menu-item" style={{ color: 'var(--red)' }} onClick={() => setMenuOpen(false)}>
-                  <span>Keluar</span>
-                  <LogOut size={14} />
-                </Link>
-              </div>
-            )}
+      <div className="ws-main">
+        <header className="ws-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button
+              type="button"
+              className="icon-btn show-mobile-only"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Buka Menu"
+            >
+              <Menu size={18} />
+            </button>
+            <div>
+              <h1 style={{ fontSize: 19, fontWeight: 800, margin: 0 }}>{title}</h1>
+              {subtitle && <p className="muted" style={{ fontSize: 12.5, margin: '2px 0 0' }}>{subtitle}</p>}
+            </div>
           </div>
+          {actions && <div className="ws-header-actions">{actions}</div>}
         </header>
 
-        <div className="internal-content">{children}</div>
+        <div className="ws-content">{children}</div>
       </div>
-
-      <nav className="mob-bottom-nav">
-        {menu.slice(0, 5).map((m) => {
-          const Icon = m.icon;
-          const active = pathname === m.to;
-          return (
-            <Link key={m.to} to={m.to} className={`mob-tab ${active ? 'active' : ''}`}>
-              <Icon size={18} />
-              <span>{m.label.split(' ')[0]}</span>
-            </Link>
-          );
-        })}
-      </nav>
     </div>
   );
 }

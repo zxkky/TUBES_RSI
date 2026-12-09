@@ -1,16 +1,17 @@
-import { NextResponse } from 'next/server';
-import { readDb } from '@/lib/db';
+import prisma from '@/lib/db';
+import { fail, ok } from '@/lib/http';
 
 export async function GET() {
-  const db = readDb();
-  return NextResponse.json({
-    ok: true,
-    service: 'MESGo Next.js Backend API',
-    counts: {
-      users: db.users.length,
-      products: db.products.length,
-      orders: db.orders.length,
-      vouchers: db.vouchers.length
-    }
-  });
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return ok({
+      ok: true,
+      database: 'mysql',
+      timestamp: new Date().toISOString()
+    });
+  } catch (err) {
+    return fail('Database MySQL tidak dapat dijangkau.', 'DB_UNAVAILABLE', 503, {
+      detail: process.env.NODE_ENV === 'development' ? err.message : undefined
+    });
+  }
 }

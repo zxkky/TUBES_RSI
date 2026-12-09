@@ -1,39 +1,56 @@
-# MESGo — Full-Stack E-Commerce Application
+# MESGo Full-Stack Platform
 
-Aplikasi e-commerce terpadu **MESGo** yang mengimplementasikan seluruh desain Figma (Pembeli, Penjual, Internal Operations, dan Kurir Pengiriman) dalam **Next.js API Backend** + **Vite React Frontend** dengan skema database MySQL.
+Aplikasi web e-commerce MESGo dengan arsitektur **Next.js App Router API** (`backend/`, port `3001`), **Vite React** (`frontend/`, port `5173`), dan database **MySQL + Prisma ORM**.
 
-## Struktur Folder
-```text
-TUBES/
-├── backend/                  # Next.js 15 App Router API Server (port 3001)
-│   ├── src/app/api/          # Endpoint auth, products, cart, wishlist, orders, vouchers, support, internal
-│   └── src/lib/db.js         # Persistent store & seed data MESGo
-├── frontend/                 # Vite + React Application (port 5173)
-│   └── src/
-│       ├── layouts/          # StorefrontLayout & WorkspaceLayout (Figma 1:1)
-│       ├── services/         # API client (api.js)
-│       ├── styles/           # Design tokens & styles (mesgo.css)
-│       └── pages/
-│           ├── auth/         # Login, Daftar, Lupa & Reset Kata Sandi
-│           ├── buyer/        # Beranda, Katalog, Detail, Wishlist, Promo, Keranjang, Checkout, Pesanan, Chat, Ulasan, Akun
-│           ├── seller/       # Kelola Produk & Diskusi, Pesanan Masuk, Performa Toko
-│           ├── internal/     # Executive Summary, Marketing, Gudang, Penugasan Kurir, Keuangan, Support, Komplain, Pengaturan
-│           └── courier/      # Login Mitra, Pengiriman & Resi, Pickup Gudang, Rute, Riwayat POD, Profil
-├── database/
-│   └── schema.sql            # Skema MySQL 8.x (8 tabel mesgo)
-├── archive/
-│   └── static-html/          # Arsip prototipe HTML statis awal
-├── .gitignore
-├── package.json              # Root scripts (npm run dev / npm run build)
-└── README.md
-```
+## Fitur & Peran
 
-## Cara Menjalankan
+1. **Pembeli**: Katalog produk, filter, wishlist, keranjang per-user, checkout dengan perhitungan subtotal/voucher/ongkir di server, upload bukti transfer / webhook pembayaran, pelacakan pesanan, ulasan produk, komplain, serta chat CS & diskusi produk.
+2. **Penjual (`penjual`)**: Kelola produk milik sendiri, tandai pesanan siap serah (`Menunggu Pickup`), dan balas diskusi produk.
+3. **Internal (`internal`)** dengan pemisahan divisi:
+   - `marketing`: Kelola kampanye & voucher promo.
+   - `gudang`: Kelola stok produk & penugasan kurir.
+   - `keuangan`: Verifikasi bukti transfer pembayaran pembeli.
+   - `cs`: Tangani inbox support pembeli & keputusan komplain retur.
+   - Ringkasan eksekutif dihitung langsung dari agregasi database MySQL.
+4. **Kurir (`kurir`)**: Daftar tugas pengiriman pribadi, verifikasi pickup menggunakan OTP / nomor resi per pesanan, dan upload Proof of Delivery (foto, GPS, nama penerima).
 
-Dari folder `C:\Users\Asus\KULIAH\RSI\TUBES`:
+## Prasyarat
 
-```powershell
-npm run dev
-```
+- Node.js 18+
+- MySQL 8+ (misalnya Laragon / XAMPP / Docker)
 
-Lalu buka browser ke **`http://localhost:5173`** (API Next.js berjalan di port `3001`).
+## Setup Awal
+
+1. **Clone repository & masuk ke folder proyek:**
+   ```bash
+   git clone <repo-url>
+   cd <project-directory>
+   ```
+
+2. **Install seluruh dependencies:**
+   ```bash
+   npm run install:all
+   ```
+
+3. **Siapkan file environment (`.env`):**
+   Salin template `.env.example` ke `.env` (di root dan di folder `backend/`), lalu sesuaikan kredensial MySQL dan secret JWT:
+   ```bash
+   cp .env.example .env
+   cp backend/.env.example backend/.env
+   ```
+
+4. **Buat database MySQL & jalankan migrasi + seed:**
+   Pastikan service MySQL sudah aktif dan database `mesgo` tersedia (`CREATE DATABASE IF NOT EXISTS mesgo;`), lalu jalankan:
+   ```bash
+   npm --prefix backend run db:push
+   npm --prefix backend run db:seed
+   ```
+
+5. **Jalankan server development (backend + frontend):**
+   ```bash
+   npm run dev
+   ```
+   - Backend API: `http://localhost:3001`
+   - Frontend App: `http://localhost:5173`
+
+> Catatan: Versi arsip prototype HTML statis dipindahkan ke branch `archive`.

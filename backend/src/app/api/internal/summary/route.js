@@ -1,49 +1,155 @@
-import { NextResponse } from 'next/server';
-import { readDb } from '@/lib/db';
+import prisma from '@/lib/db';
+import { requireAuth } from '@/lib/auth';
+import { ok } from '@/lib/http';
 
-export async function GET() {
-  const db = readDb();
-  const totalRevenue = 186000000 + db.orders.reduce((s, o) => s + (o.status === 'Selesai' ? o.total : 0), 0);
-  const lowStock = db.products.filter((p) => p.stock <= p.restockThreshold);
+export async function GET(req) {
+  const { errorResponse } = await requireAuth(req, ['internal']);
+  if (errorResponse) return errorResponse;
 
-  return NextResponse.json({
-    kpis: {
-      revenueSep: 186000000,
-      liveTotalRevenue: totalRevenue,
-      transactions: 600 + db.orders.length,
-      users: 2400 + db.users.length,
-      avgOrder: 310000,
-      lowStockCount: lowStock.length,
-      holdingBalance: 21000000,
-      payoutDone: 150000000,
-      refundDone: 3000000
+  const [
+    paidAgg,
+    totalOrdersCount,
+    completedOrdersCount,
+    pendingPaymentCount,
+    pendingVerificationCount,
+    openComplaintsCount,
+    totalUsersCount,
+    totalBuyersCount,
+    totalProductsCount,
+    lowStockProducts,
+    vouchers,
+    monthlyRows,
+    dailyRows,
+    userGrowthRows,
+    bestSellerRows
+  ] = await Promise.all([
+    prisma.order.aggregate({
+      where: { status: { notIn: ['Menunggu bayar', 'Dibatalkan'] } },
+      _sum: { total: true },
+      _count: { id: true }
+    }),
+    prisma.order.count(),
+    prisma.order.count({ where: { status: 'Selesai' } }),
+    prisma.order.count({ where: { status: 'Menunggu bayar' } }),
+    prisma.payment.count({ where: { status: 'uploaded' } }),
+    prisma.complaint.count({ where: { status: { in: ['Menunggu Review', 'Investigasi'] } } }),
+    prisma.user.count(),
+    prisma.user.count({ where: { role: 'pembeli' } }),
+    prisma.product.count(),
+    prisma.product.findMany({
+      where: { stock: { lte: 5 } },
+      select: { id: true, name: true, sku: true, stock: true, status: true },
+      orderBy: { stock: 'asc' }
+    }),
+    prisma.voucher.findMany({ orderBy: { createdAt: 'desc' } }),
+    prisma.$queryRaw`
+      SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym,
+             DATE_FORMAT(created_at, '%b') AS label,
+             COALESCE(SUM(total), 0) AS revenue,
+             COUNT(*) AS orders
+      FROM orders
+      WHERE status NOT IN ('Menunggu bayar', 'Dibatalkan')
+      GROUP BY ym, label
+      ORDER BY ym ASC
+    `,
+    prisma.$queryRaw`
+      SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS dayKey,
+             DATE_FORMAT(created_at, '%d %b') AS label,
+             COUNT(*) AS txCount,
+             COALESCE(SUM(total), 0) AS revenue
+      FROM orders
+      GROUP BY dayKey, label
+      ORDER BY dayKey DESC
+      LIMIT 7
+    `,
+    prisma.$queryRaw`
+      SELECT DATE_FORMAT(joined_at, '%Y-%m') AS ym,
+             DATE_FORMAT(joined_at, '%b') AS label,
+             COUNT(*) AS joinedCount
+      FROM users
+      GROUP BY ym, label
+      ORDER BY ym ASC
+    `,
+    prisma.$queryRaw`
+      SELECT oi.product_id AS productId,
+             p.name AS name,
+             p.category AS category,
+             p.stock AS stock,
+             p.rating AS rating,
+             COALESCE(SUM(oi.qty), 0) AS totalQty,
+             COALESCE(SUM(oi.qty * oi.unit_price), 0) AS totalSales
+      FROM order_items oi
+      JOIN orders o ON o.id = oi.order_id
+      JOIN products p ON p.id = oi.product_id
+      WHERE o.status NOT IN ('Dibatalkan')
+      GROUP BY oi.product_id, p.name, p.category, p.stock, p.rating
+      ORDER BY totalQty DESC, totalSales DESC
+      LIMIT 5
+    `
+  ]);
+
+  const paidOrders = Number(paidAgg._count.id || 0);
+  const totalRevenue = Number(paidAgg._sum.total || 0);
+  const conversionRate =
+    totalOrdersCount > 0 ? Math.round((completedOrdersCount / totalOrdersCount) * 1000) / 10 : 0;
+
+  let cumulativeUsers = 0;
+  const userGrowth = userGrowthRows.map((row) => {
+    const added = Number(row.joinedCount || 0);
+    cumulativeUsers += added;
+    return {
+      month: row.label,
+      ym: row.ym,
+      added,
+      total: cumulativeUsers
+    };
+  });
+
+  const monthlyRevenue = monthlyRows.map((row) => ({
+    month: row.label,
+    ym: row.ym,
+    revenue: Number(row.revenue || 0),
+    orders: Number(row.orders || 0)
+  }));
+
+  const dailyTransactions = [...dailyRows].reverse().map((row) => ({
+    day: row.label,
+    dayKey: row.dayKey,
+    count: Number(row.txCount || 0),
+    revenue: Number(row.revenue || 0)
+  }));
+
+  const bestSellers = bestSellerRows.map((row) => ({
+    id: row.productId,
+    name: row.name,
+    category: row.category,
+    stock: Number(row.stock || 0),
+    rating: Number(row.rating || 0),
+    sold: Number(row.totalQty || 0),
+    revenue: Number(row.totalSales || 0)
+  }));
+
+  return ok({
+    summary: {
+      totalRevenue,
+      totalOrders: totalOrdersCount,
+      paidOrders,
+      completedOrders: completedOrdersCount,
+      pendingPaymentOrders: pendingPaymentCount,
+      pendingVerifications: pendingVerificationCount,
+      openComplaints: openComplaintsCount,
+      totalUsers: totalUsersCount,
+      totalBuyers: totalBuyersCount,
+      totalProducts: totalProductsCount,
+      lowStockCount: lowStockProducts.length,
+      conversionRate,
+      generatedAt: new Date().toISOString()
     },
-    monthlyRevenue: [
-      { m: 'Jan', v: 96 },
-      { m: 'Feb', v: 108 },
-      { m: 'Mar', v: 118 },
-      { m: 'Apr', v: 124 },
-      { m: 'Mei', v: 138 },
-      { m: 'Jun', v: 146 },
-      { m: 'Jul', v: 150 },
-      { m: 'Agu', v: 172 },
-      { m: 'Sep', v: 186 }
-    ],
-    categories: [
-      { name: 'Audio', units: 60, revenue: 77940000, share: '41,90%' },
-      { name: 'Gadget', units: 18, revenue: 63000000, share: '33,87%' },
-      { name: 'Rumah Tangga', units: 360, revenue: 32040000, share: '17,23%' },
-      { name: 'Lainnya', units: 162, revenue: 13020000, share: '7,00%' }
-    ],
-    lowStock,
-    roles: [
-      { name: 'Pembeli (Customer)', scope: 'Katalog, keranjang, checkout, lacak pesanan, live chat, komplain', status: 'Aktif' },
-      { name: 'Penjual (Seller / Official Store)', scope: 'Kelola produk, diskusi produk, pesanan masuk, performa toko', status: 'Aktif' },
-      { name: 'Divisi Marketing & Pemasaran', scope: 'Kelola voucher promo (HEMAT50, ONGKIR18, AUDIO10) & banner', status: 'Aktif' },
-      { name: 'Divisi Gudang / Inventory', scope: 'Kelola stok SKU, kategori produk, dan restock alert', status: 'Aktif' },
-      { name: 'Divisi Keuangan / Financial', scope: 'Rekonsiliasi transaksi, holding balance, payout, dan refund', status: 'Aktif' },
-      { name: 'Customer Service (CS)', scope: 'Inbox live support, verifikasi bukti foto/video unboxing & tiket retur', status: 'Aktif' },
-      { name: 'Kurir Pengiriman', scope: 'Pembaruan resi & status pengiriman (JNE REG, J&T, SiCepat BEST)', status: 'Aktif' }
-    ]
+    monthlyRevenue,
+    dailyTransactions,
+    userGrowth,
+    bestSellers,
+    lowStockProducts,
+    vouchers
   });
 }

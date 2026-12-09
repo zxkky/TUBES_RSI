@@ -1,479 +1,780 @@
-import React, { useEffect, useState } from 'react';
-import { api, formatRp } from '../../services/api';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, CreditCard, Plus, Send, Truck, XCircle } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { WorkspaceLayout } from '../../layouts/Shells';
+import { api, formatDateTime, formatRupiah } from '../../services/api';
 
-export function InternalSummaryPage({ showToast }) {
+function UserGrowthLineChart({ points }) {
+  if (!points || points.length === 0) {
+    return <div className="muted" style={{ fontSize: 13 }}>Belum ada data pertumbuhan pengguna.</div>;
+  }
+
+  const width = 460;
+  const height = 160;
+  const padX = 28;
+  const padY = 20;
+  const maxVal = Math.max(...points.map((p) => p.total), 1);
+
+  const coords = points.map((p, idx) => {
+    const x =
+      points.length === 1
+        ? width / 2
+        : padX + (idx / (points.length - 1)) * (width - padX * 2);
+    const y = height - padY - (p.total / maxVal) * (height - padY * 2);
+    return { x, y, ...p };
+  });
+
+  const polyPoints = coords.map((c) => `${c.x},${c.y}`).join(' ');
+
+  return (
+    <div>
+      <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 170, display: 'block' }}>
+        <line x1={padX} y1={height - padY} x2={width - padX} y2={height - padY} stroke="#E2E8F0" strokeWidth="1" />
+        <polyline fill="none" stroke="#2563EB" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={polyPoints} />
+        {coords.map((c) => (
+          <g key={c.ym}>
+            <circle cx={c.x} cy={c.y} r="4.5" fill="#2563EB" stroke="#FFFFFF" strokeWidth="2" />
+            <text x={c.x} y={c.y - 9} textAnchor="middle" fontSize="11" fontWeight="700" fill="#0F1729">
+              {c.total}
+            </text>
+            <text x={c.x} y={height - 4} textAnchor="middle" fontSize="11" fill="#64748B">
+              {c.month}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+export function InternalSummaryPage() {
+  const { user } = useAuth();
   const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    api.getInternalSummary().then(setData);
+    api
+      .getInternalSummary()
+      .then(setData)
+      .finally(() => setLoading(false));
   }, []);
-  if (!data) return <div className="card">Memuat Executive Summary...</div>;
+
+  const summary = data?.summary;
+  const monthly = data?.monthlyRevenue || [];
+  const daily = data?.dailyTransactions || [];
+  const userGrowth = data?.userGrowth || [];
+  const bestSellers = data?.bestSellers || [];
+  const maxMonthlyRev = Math.max(...monthly.map((m) => m.revenue), 1);
+  const maxDailyCount = Math.max(...daily.map((d) => d.count), 1);
+
+  const divisionShortcut =
+    user?.division === 'marketing'
+      ? { to: '/internal/promo', label: 'Kelola Voucher Promo' }
+      : user?.division === 'gudang'
+        ? { to: '/internal/pesanan', label: 'Penugasan Kurir Gudang' }
+        : user?.division === 'keuangan'
+          ? { to: '/internal/keuangan', label: 'Verifikasi Pembayaran' }
+          : { to: '/internal/inbox', label: 'Inbox CS & Komplain' };
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 className="page-title">Executive Summary</h1>
-          <p className="page-subtitle" style={{ marginBottom: 0 }}>Ringkasan performa bisnis untuk keputusan yang lebih terarah.</p>
-        </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="pill pill-muted">📅 1–30 September 2026</span>
-          <button className="btn btn-outline btn-sm" onClick={() => showToast?.('Laporan PDF berhasil diekspor!')}>📥 Ekspor laporan</button>
-          <span className="pill">MESGo Operations</span>
-        </div>
-      </div>
-
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <div className="kpi-label"><span>Omzet September</span><span>📈</span></div>
-          <div className="kpi-value">Rp 186 jt</div>
-          <div className="kpi-delta">↑ 8,1% dari Agustus</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label"><span>Transaksi berhasil</span><span>🧾</span></div>
-          <div className="kpi-value">{data.kpis.transactions}</div>
-          <div className="kpi-delta">↑ 9,1% dari 550 transaksi</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label"><span>Pengguna terdaftar</span><span>👥</span></div>
-          <div className="kpi-value">{data.kpis.users}</div>
-          <div className="kpi-delta">+240 pengguna bulan ini</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label"><span>Rata-rata transaksi</span><span>📋</span></div>
-          <div className="kpi-value">{formatRp(data.kpis.avgOrder)}</div>
-          <div className="kpi-delta">186 juta ÷ 600 transaksi</div>
-        </div>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 330px', gap: 20, marginBottom: 20 }} className="split-main">
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <b style={{ fontSize: 14 }}>Omzet bulanan</b>
-            <span style={{ fontSize: 12, color: 'var(--blue)', fontWeight: 600 }}>2026 • Jan–Sep | Sep: Rp 186 jt</span>
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 14 }}>Sumbu Y: juta rupiah • Sumbu X: bulan</div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 150, paddingTop: 12 }}>
-            {data.monthlyRevenue.map((b) => (
-              <div key={b.m} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: b.m === 'Sep' ? 'var(--blue)' : 'var(--muted)' }}>{b.v}</span>
-                <div
-                  style={{
-                    width: '100%',
-                    height: Math.round((b.v / 190) * 115),
-                    background: b.m === 'Sep' ? 'var(--blue)' : 'var(--blue-soft)',
-                    borderRadius: '4px 4px 0 0'
-                  }}
-                />
-                <span style={{ fontSize: 12, color: b.m === 'Sep' ? 'var(--blue)' : 'var(--muted)', fontWeight: b.m === 'Sep' ? 600 : 400 }}>{b.m}</span>
-              </div>
-            ))}
-          </div>
-          <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 12 }}>Total Jan–Sep: Rp 1.246 miliar • Omzet sebelum diskon</p>
-        </div>
-
-        <div className="card">
-          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 14 }}>Produk best-seller <span style={{ fontWeight: 400, color: 'var(--muted)', fontSize: 12 }}>— unit terjual</span></div>
-          {[
-            { name: 'Mug Keramik Minimalis', cat: 'Rumah Tangga', qty: 360, pct: 100 },
-            { name: 'Earbuds Pro 2', cat: 'Audio', qty: 60, pct: 17 },
-            { name: 'Smart Watch Series 8', cat: 'Gadget', qty: 18, pct: 5 }
-          ].map((b) => (
-            <div key={b.name} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 600, fontSize: 13 }}>{b.name}</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{b.cat}</div>
-              </div>
-              <div style={{ width: 90, height: 8, borderRadius: 4, background: 'var(--blue-soft)', overflow: 'hidden' }}>
-                <div style={{ width: `${b.pct}%`, height: '100%', background: 'var(--blue)', borderRadius: 4 }} />
-              </div>
-              <b style={{ fontSize: 13, minWidth: 32, textAlign: 'right' }}>{b.qty}</b>
+    <WorkspaceLayout
+      title="Executive Summary"
+      subtitle={
+        summary
+          ? `Diperbarui ${formatDateTime(summary.generatedAt)} • Agregasi real-time MySQL`
+          : 'Ringkasan performa operasional MESGo'
+      }
+      actions={
+        <Link to={divisionShortcut.to} className="btn btn-primary btn-sm">
+          {divisionShortcut.label}
+        </Link>
+      }
+    >
+      {loading || !summary ? (
+        <div className="card" style={{ padding: 28, textAlign: 'center' }}>Menghitung agregasi database...</div>
+      ) : (
+        <div style={{ display: 'grid', gap: 20 }}>
+          {/* KPI Row */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
+            <div className="card" style={{ padding: 18 }}>
+              <div className="muted" style={{ fontSize: 12.5 }}>Total Omzet Terbayar</div>
+              <div style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>{formatRupiah(summary.totalRevenue)}</div>
+              <div className="muted" style={{ fontSize: 11.5 }}>{summary.paidOrders} pesanan lunas</div>
             </div>
-          ))}
-          <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 10 }}>Produk lainnya: 162 unit</div>
-        </div>
-      </div>
-
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div><b style={{ fontSize: 14 }}>Ringkasan hasil query</b> <span style={{ fontSize: 12, color: 'var(--muted)' }}>— Agregasi kategori × Status: transaksi berhasil</span></div>
-          <span className="pill">01 Sep – 30 Sep 2026</span>
-        </div>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead><tr><th>Kategori</th><th>Transaksi / unit</th><th>Omzet bruto</th><th>Kontribusi</th></tr></thead>
-            <tbody>
-              {data.categories.map((c) => (
-                <tr key={c.name}>
-                  <td><b>{c.name}</b></td>
-                  <td>{c.units}</td>
-                  <td>{formatRp(c.revenue)}</td>
-                  <td style={{ color: 'var(--blue)', fontWeight: 600 }}>{c.share}</td>
-                </tr>
-              ))}
-              <tr style={{ borderTop: '2px solid var(--border)', fontWeight: 700 }}>
-                <td>TOTAL</td><td>600</td><td>Rp 186.000.000</td><td>100,00%</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function InternalMarketingPage({ showToast }) {
-  const [vouchers, setVouchers] = useState([]);
-  const [code, setCode] = useState('');
-  const [value, setValue] = useState('30000');
-
-  async function load() {
-    const d = await api.getVouchers();
-    setVouchers(d.vouchers || []);
-  }
-  useEffect(() => { load(); }, []);
-
-  return (
-    <div>
-      <h1 className="page-title">Marketing &amp; Pemasaran</h1>
-      <p className="page-subtitle">Kelola voucher promo dan materi promosi dalam satu workspace.</p>
-      <div className="split-main">
-        <div className="card">
-          <h3 style={{ marginBottom: 12, fontSize: 16 }}>Daftar Voucher Promo</h3>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead><tr><th>Kode</th><th>Judul</th><th>Potongan</th><th>Kuota</th><th>Status</th></tr></thead>
-              <tbody>
-                {vouchers.map((v) => (
-                  <tr key={v.code}>
-                    <td><span className="pill">{v.code}</span></td>
-                    <td>{v.title}</td>
-                    <td>{v.type === 'percent' ? `${v.value}%` : formatRp(v.value)}</td>
-                    <td>{v.used} / {v.quota}</td>
-                    <td><span className="pill pill-green">{v.status}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="card" style={{ padding: 18 }}>
+              <div className="muted" style={{ fontSize: 12.5 }}>Total Pesanan</div>
+              <div style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>{summary.totalOrders}</div>
+              <div className="muted" style={{ fontSize: 11.5 }}>{summary.completedOrders} selesai ({summary.conversionRate}%)</div>
+            </div>
+            <div className="card" style={{ padding: 18 }}>
+              <div className="muted" style={{ fontSize: 12.5 }}>Pengguna Terdaftar</div>
+              <div style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>{summary.totalUsers}</div>
+              <div className="muted" style={{ fontSize: 11.5 }}>{summary.totalBuyers} pembeli aktif</div>
+            </div>
+            <div className="card" style={{ padding: 18 }}>
+              <div className="muted" style={{ fontSize: 12.5 }}>Antrean Operasional</div>
+              <div style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>
+                {summary.pendingVerifications + summary.openComplaints + summary.lowStockCount}
+              </div>
+              <div className="muted" style={{ fontSize: 11.5 }}>
+                {summary.pendingVerifications} verifikasi bayar • {summary.openComplaints} komplain • {summary.lowStockCount} stok kritis
+              </div>
+            </div>
           </div>
-        </div>
 
-        <form
-          className="card"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!code.trim()) return;
-            await api.saveVoucher({ code, title: 'Promo Campaign', value: Number(value), description: `Potongan ${formatRp(value)}` });
-            setCode('');
-            await load();
-            showToast(`Voucher ${code.toUpperCase()} disimpan!`);
-          }}
-        >
-          <h3 style={{ marginBottom: 12, fontSize: 16 }}>Buat / Edit Voucher</h3>
-          <div className="form-group"><label>Kode voucher</label><input className="form-control" placeholder="PROMO30" value={code} onChange={(e) => setCode(e.target.value)} required /></div>
-          <div className="form-group"><label>Nilai potongan (Rp)</label><input className="form-control" type="number" value={value} onChange={(e) => setValue(e.target.value)} required /></div>
-          <button className="btn btn-primary btn-full" type="submit">Simpan voucher</button>
-        </form>
-      </div>
-    </div>
-  );
-}
+          {/* Row 1 Charts: Omzet bulanan & Produk best-seller */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 18 }}>
+            <div className="card" style={{ padding: 20 }}>
+              <h3 style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 800 }}>Omzet Bulanan (Terbayar)</h3>
+              <div style={{ display: 'grid', gap: 10 }}>
+                {monthly.map((m) => (
+                  <div key={m.ym} style={{ display: 'grid', gridTemplateColumns: '48px 1fr 120px', gap: 10, alignItems: 'center', fontSize: 13 }}>
+                    <strong>{m.month}</strong>
+                    <div style={{ height: 12, background: '#F1F5F9', borderRadius: 999, overflow: 'hidden' }}>
+                      <div
+                        style={{
+                          width: `${Math.max(6, Math.round((m.revenue / maxMonthlyRev) * 100))}%`,
+                          height: '100%',
+                          background: '#2563EB'
+                        }}
+                      />
+                    </div>
+                    <span style={{ textAlign: 'right', fontWeight: 700 }}>{formatRupiah(m.revenue)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-export function InternalWarehousePage({ showToast }) {
-  const [products, setProducts] = useState([]);
-  async function load() {
-    const d = await api.getProducts();
-    setProducts(d.products || []);
-  }
-  useEffect(() => { load(); }, []);
+            <div className="card" style={{ padding: 20 }}>
+              <h3 style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 800 }}>Produk Best-Seller (Database)</h3>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #E2E8F0', color: '#64748B', textAlign: 'left' }}>
+                    <th style={{ padding: '6px 4px' }}>Produk</th>
+                    <th style={{ padding: '6px 4px' }}>Qty</th>
+                    <th style={{ padding: '6px 4px' }}>Penjualan</th>
+                    <th style={{ padding: '6px 4px' }}>Stok</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bestSellers.map((p) => (
+                    <tr key={p.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                      <td style={{ padding: '8px 4px', fontWeight: 600 }}>{p.name}</td>
+                      <td style={{ padding: '8px 4px' }}>{p.sold}</td>
+                      <td style={{ padding: '8px 4px', fontWeight: 700 }}>{formatRupiah(p.revenue)}</td>
+                      <td style={{ padding: '8px 4px' }}>{p.stock}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
 
-  const low = products.filter((p) => p.stock <= p.restockThreshold);
+          {/* Row 2 Charts (Figma 1:1): Transaksi harian + Pertumbuhan pengguna */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 18 }}>
+            <div className="card" style={{ padding: 20 }}>
+              <h3 style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 800 }}>Transaksi Harian</h3>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, height: 160, paddingTop: 14 }}>
+                {daily.map((d) => (
+                  <div
+                    key={d.dayKey}
+                    style={{
+                      flex: 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 6,
+                      height: '100%',
+                      justifyContent: 'flex-end'
+                    }}
+                  >
+                    <span style={{ fontSize: 11.5, fontWeight: 700 }}>{d.count}</span>
+                    <div
+                      style={{
+                        width: '100%',
+                        maxWidth: 42,
+                        height: `${Math.max(18, Math.round((d.count / maxDailyCount) * 100))}px`,
+                        background: '#2563EB',
+                        borderRadius: '8px 8px 4px 4px'
+                      }}
+                    />
+                    <span className="muted" style={{ fontSize: 11 }}>{d.day}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-  return (
-    <div>
-      <h1 className="page-title">Gudang / Inventory</h1>
-      <p className="page-subtitle">Kendalikan stok SKU, rak penyimpanan, dan restock alert.</p>
-      {low.length > 0 && (
-        <div className="card-sm" style={{ background: 'var(--orange-soft)', borderColor: 'var(--orange)', marginBottom: 18 }}>
-          <b style={{ color: 'var(--orange)' }}>⚠ Restock Alert ({low.length} SKU):</b>{' '}
-          {low.map((l) => `${l.name} (sisa ${l.stock})`).join(' • ')}
+            <div className="card" style={{ padding: 20 }}>
+              <h3 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 800 }}>Pertumbuhan Pengguna (Kumulatif)</h3>
+              <UserGrowthLineChart points={userGrowth} />
+            </div>
+          </div>
+
+          <div className="muted" style={{ fontSize: 12, textAlign: 'right' }}>
+            Data ringkasan dihitung langsung menggunakan agregasi SQL (`SUM`, `COUNT`, `GROUP BY`) dari tabel MySQL MESGo.
+          </div>
         </div>
       )}
-      <div className="card">
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead><tr><th>SKU</th><th>Produk</th><th>Kategori</th><th>Rak</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
+    </WorkspaceLayout>
+  );
+}
+
+export function InternalPromoPage() {
+  const [vouchers, setVouchers] = useState([]);
+  const [code, setCode] = useState('');
+  const [title, setTitle] = useState('');
+  const [type, setType] = useState('flat');
+  const [value, setValue] = useState(50000);
+  const [minSpend, setMinSpend] = useState(250000);
+  const [quota, setQuota] = useState(100);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+
+  const loadVouchers = () => api.getVouchers().then((res) => setVouchers(res.vouchers || []));
+
+  useEffect(() => {
+    loadVouchers();
+  }, []);
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    setMsg('');
+    setError('');
+    try {
+      await api.createVoucher({
+        code: code.trim().toUpperCase(),
+        title: title.trim(),
+        type,
+        value: Number(value),
+        minSpend: Number(minSpend),
+        quota: Number(quota),
+        active: true
+      });
+      setCode('');
+      setTitle('');
+      setMsg('Voucher baru berhasil diterbitkan oleh Divisi Marketing.');
+      loadVouchers();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const toggleActive = async (v) => {
+    await api.updateVoucher({ code: v.code, active: !v.active });
+    loadVouchers();
+  };
+
+  return (
+    <WorkspaceLayout title="Kampanye & Voucher (Marketing)" subtitle="Kelola kuota, diskon, dan status aktif voucher promo.">
+      {msg && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#ECFDF5', color: '#065F46' }}>{msg}</div>}
+      {error && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#FEF2F2', color: '#B91C1C' }}>{error}</div>}
+
+      <form onSubmit={handleCreate} className="card" style={{ padding: 20, marginBottom: 20, display: 'grid', gap: 12 }}>
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Buat Voucher Baru</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 1fr', gap: 10 }}>
+          <input className="input-soft" placeholder="Kode (cth: FLASH25)" value={code} onChange={(e) => setCode(e.target.value)} required />
+          <input className="input-soft" placeholder="Judul Promo" value={title} onChange={(e) => setTitle(e.target.value)} required />
+          <select className="input-soft" value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="flat">Potongan Tetap (Rp)</option>
+            <option value="percent">Persentase (%)</option>
+            <option value="shipping">Potongan Ongkir (Rp)</option>
+          </select>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+          <input type="number" className="input-soft" placeholder="Nilai Diskon" value={value} onChange={(e) => setValue(e.target.value)} required />
+          <input type="number" className="input-soft" placeholder="Min. Belanja" value={minSpend} onChange={(e) => setMinSpend(e.target.value)} required />
+          <input type="number" className="input-soft" placeholder="Kuota" value={quota} onChange={(e) => setQuota(e.target.value)} required />
+        </div>
+        <button type="submit" className="btn btn-primary btn-sm" style={{ justifySelf: 'start' }}>
+          <Plus size={14} /> Terbitkan Voucher
+        </button>
+      </form>
+
+      <div className="card" style={{ padding: 20 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
+          <thead>
+            <tr style={{ borderBottom: '1px solid #E2E8F0', textAlign: 'left', color: '#64748B' }}>
+              <th style={{ padding: 8 }}>Kode</th>
+              <th style={{ padding: 8 }}>Promo</th>
+              <th style={{ padding: 8 }}>Terpakai / Kuota</th>
+              <th style={{ padding: 8 }}>Status</th>
+              <th style={{ padding: 8 }}>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {vouchers.map((v) => (
+              <tr key={v.code} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                <td style={{ padding: 8, fontWeight: 800 }}>{v.code}</td>
+                <td style={{ padding: 8 }}>{v.title}</td>
+                <td style={{ padding: 8 }}>{v.used} / {v.quota}</td>
+                <td style={{ padding: 8 }}>
+                  <span className={`pill ${v.active ? 'pill-green' : 'pill-red'}`}>
+                    {v.active ? 'Aktif' : 'Nonaktif'}
+                  </span>
+                </td>
+                <td style={{ padding: 8 }}>
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => toggleActive(v)}>
+                    {v.active ? 'Nonaktifkan' : 'Aktifkan'}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </WorkspaceLayout>
+  );
+}
+
+export function InternalStockPage() {
+  const [products, setProducts] = useState([]);
+  const [movements, setMovements] = useState([]);
+  const [stockInputs, setStockInputs] = useState({});
+  const [msg, setMsg] = useState('');
+
+  const loadData = async () => {
+    const [pRes, mRes] = await Promise.all([api.getProducts(), api.getStockMovements()]);
+    setProducts(pRes.products || []);
+    setMovements(mRes.movements || []);
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleUpdateStock = async (p) => {
+    const val = Number(stockInputs[p.id] ?? p.stock);
+    await api.updateProduct(p.id, {
+      stock: val,
+      stockNote: 'Restock / penyesuaian dari dashboard Divisi Gudang'
+    });
+    setMsg(`Stok ${p.name} diperbarui menjadi ${val} unit & tercatat di audit stok.`);
+    loadData();
+  };
+
+  return (
+    <WorkspaceLayout title="Stok & Audit Gudang" subtitle="Pantau level stok gudang, restock produk, dan log pergerakan stok.">
+      {msg && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#ECFDF5', color: '#065F46' }}>{msg}</div>}
+
+      <div className="card" style={{ padding: 20, marginBottom: 20 }}>
+        <h3 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 800 }}>Inventaris Produk Saat Ini</h3>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid #E2E8F0', textAlign: 'left', color: '#64748B' }}>
+                <th style={{ padding: 8 }}>SKU / Produk</th>
+                <th style={{ padding: 8 }}>Status</th>
+                <th style={{ padding: 8 }}>Stok Saat Ini</th>
+                <th style={{ padding: 8 }}>Ubah Stok</th>
+              </tr>
+            </thead>
             <tbody>
-              {products.map((p) => {
-                const isLow = p.stock <= p.restockThreshold;
-                return (
-                  <tr key={p.id}>
-                    <td><code>{p.sku}</code></td>
-                    <td><b>{p.name}</b></td>
-                    <td>{p.category}</td>
-                    <td>{p.rack || 'A-01'}</td>
-                    <td><b>{p.stock}</b></td>
-                    <td><span className={`pill ${isLow ? 'pill-red' : 'pill-green'}`}>{isLow ? 'Hampir habis' : 'Aman'}</span></td>
-                    <td>
-                      <button
-                        className="btn btn-sm"
-                        onClick={async () => {
-                          await api.updateProduct({ id: p.id, stock: p.stock + 20 });
-                          await load();
-                          showToast(`Stok ${p.name} +20 unit`);
-                        }}
-                      >
-                        +20 Stok
+              {products.map((p) => (
+                <tr key={p.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                  <td style={{ padding: 8 }}>
+                    <strong>{p.name}</strong>
+                    <div className="muted" style={{ fontSize: 11.5 }}>{p.sku}</div>
+                  </td>
+                  <td style={{ padding: 8 }}>
+                    <span className={`pill ${p.stock <= 5 ? 'pill-red' : 'pill-green'}`}>{p.status}</span>
+                  </td>
+                  <td style={{ padding: 8, fontWeight: 700 }}>{p.stock} unit</td>
+                  <td style={{ padding: 8 }}>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <input
+                        type="number"
+                        className="input-soft"
+                        style={{ width: 88, height: 34 }}
+                        value={stockInputs[p.id] ?? p.stock}
+                        onChange={(e) => setStockInputs({ ...stockInputs, [p.id]: e.target.value })}
+                      />
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => handleUpdateStock(p)}>
+                        Simpan
                       </button>
-                    </td>
-                  </tr>
-                );
-              })}
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       </div>
-    </div>
-  );
-}
 
-export function InternalCourierAssignPage({ showToast }) {
-  const [orders, setOrders] = useState([]);
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [courierId, setCourierId] = useState('KUR-SCB-0412');
-
-  async function load() {
-    const d = await api.getOrders();
-    setOrders(d.orders || []);
-    setSelectedOrder((d.orders || []).find((o) => o.status === 'Diproses') || d.orders[0]);
-  }
-  useEffect(() => { load(); }, []);
-
-  return (
-    <div>
-      <h1 className="page-title">Penugasan &amp; Serah Terima Kurir</h1>
-      <p className="page-subtitle">Pilih kurir pengambil paket dan pantau petugas kurir yang menjemput pesanan dari gudang.</p>
-
-      <div className="split-main">
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h3 style={{ marginBottom: 6, fontSize: 16 }}>Status Penugasan Kurir per Pesanan</h3>
-          {orders.map((o) => (
-            <div key={o.id} className="card-sm" style={{ background: selectedOrder?.id === o.id ? 'var(--blue-soft)' : 'var(--bg)', borderColor: selectedOrder?.id === o.id ? 'var(--blue)' : 'var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <div className="card" style={{ padding: 20 }}>
+        <h3 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 800 }}>Riwayat Audit Pergerakan Stok</h3>
+        <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>
+          {movements.slice(0, 15).map((m) => (
+            <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: 6 }}>
               <div>
-                <div style={{ fontWeight: 700 }}>{o.id} • {o.customerName}</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{o.courierName} • OTP: {o.pickupOtp} • Kurir: {o.assignedCourierId || 'Belum ditugaskan'}</div>
+                <strong>{m.product?.name}</strong> ({m.reason}) — {m.note || '-'}
               </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <span className="pill">{o.status}</span>
-                <button className="btn btn-sm" onClick={() => setSelectedOrder(o)}>Pilih</button>
+              <div style={{ fontWeight: 700, color: m.delta >= 0 ? '#15803D' : '#B91C1C' }}>
+                {m.delta >= 0 ? `+${m.delta}` : m.delta} ({m.previousStock} → {m.newStock})
               </div>
             </div>
           ))}
         </div>
-
-        <div className="card">
-          <h3 style={{ marginBottom: 12, fontSize: 16 }}>Pilih Kurir Pengambil Barang</h3>
-          {selectedOrder && (
-            <div className="card-sm" style={{ background: 'var(--bg)', marginBottom: 14 }}>
-              <div style={{ fontWeight: 700, color: 'var(--blue)' }}>{selectedOrder.id}</div>
-              <div style={{ fontSize: 12 }}>{selectedOrder.customerName} • {selectedOrder.address}</div>
-            </div>
-          )}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
-            {[
-              { id: 'KUR-SCB-0412', name: 'Budi Santoso • SiCepat BEST', meta: '1,2 km dari gudang • Rating 4,9' },
-              { id: 'KUR-JNT-0219', name: 'Andi Wijaya • J&T Express', meta: '2,4 km dari gudang • Rating 4,8' },
-              { id: 'KUR-JNE-0108', name: 'Rizki Maulana • JNE REG', meta: '3,1 km dari gudang • Rating 4,9' }
-            ].map((c) => (
-              <label key={c.id} className="card-sm" style={{ cursor: 'pointer', borderColor: courierId === c.id ? 'var(--blue)' : 'var(--border)', background: courierId === c.id ? 'var(--blue-soft)' : '#fff' }}>
-                <input type="radio" checked={courierId === c.id} onChange={() => setCourierId(c.id)} style={{ marginRight: 8 }} />
-                <b style={{ fontSize: 13 }}>{c.name}</b>
-                <div style={{ fontSize: 11, color: 'var(--muted)', marginLeft: 20 }}>{c.meta}</div>
-              </label>
-            ))}
-          </div>
-          <button
-            className="btn btn-primary btn-full"
-            onClick={async () => {
-              if (!selectedOrder) return;
-              await api.updateOrder({ id: selectedOrder.id, assignedCourierId: courierId, status: 'Menunggu Pickup' });
-              await load();
-              showToast(`Kurir ${courierId} ditugaskan untuk ${selectedOrder.id}`);
-            }}
-          >
-            Tugaskan Kurir &amp; Kirim Notifikasi Pickup
-          </button>
-        </div>
       </div>
-    </div>
+    </WorkspaceLayout>
+  );
+}
+
+export function InternalAssignPage() {
+  const [orders, setOrders] = useState([]);
+  const [couriers, setCouriers] = useState([]);
+  const [selectedCourier, setSelectedCourier] = useState({});
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+
+  const loadData = async () => {
+    const [oRes, cRes] = await Promise.all([api.getOrders({ scope: 'gudang' }), api.getCouriers()]);
+    setOrders(oRes.orders || []);
+    setCouriers(cRes.couriers || []);
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleAssign = async (orderId) => {
+    const courierId = selectedCourier[orderId] || couriers[0]?.id;
+    if (!courierId) return;
+    setMsg('');
+    setError('');
+    try {
+      const res = await api.assignOrderCourier(orderId, courierId);
+      setMsg(`Pesanan ${orderId} berhasil ditugaskan ke ${res.order.courierName}.`);
+      loadData();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const pickupQueue = orders.filter((o) => o.status === 'Menunggu Pickup');
+
+  return (
+    <WorkspaceLayout title="Penugasan Kurir (Divisi Gudang)" subtitle="Tugaskan kurir valid untuk paket berstatus Menunggu Pickup.">
+      {msg && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#ECFDF5', color: '#065F46' }}>{msg}</div>}
+      {error && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#FEF2F2', color: '#B91C1C' }}>{error}</div>}
+
+      <div style={{ display: 'grid', gap: 14 }}>
+        {pickupQueue.length === 0 ? (
+          <div className="card" style={{ padding: 28, textAlign: 'center' }}>Tidak ada paket Menunggu Pickup saat ini.</div>
+        ) : (
+          pickupQueue.map((ord) => (
+            <div key={ord.id} className="card" style={{ padding: 18 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }}>
+                <div>
+                  <strong style={{ fontSize: 15 }}>{ord.id}</strong> • {ord.buyerName}
+                  <div className="muted" style={{ fontSize: 12.5 }}>
+                    Resi: <strong>{ord.trackingNumber || '-'}</strong> • OTP Gudang:{' '}
+                    <strong>{ord.pickupOtp || '-'}</strong>
+                  </div>
+                  <div className="muted" style={{ fontSize: 12.5 }}>
+                    Kurir saat ini: {ord.courierName ? <strong>{ord.courierName}</strong> : 'Belum ditugaskan'}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <select
+                    className="input-soft"
+                    style={{ width: 220, height: 38 }}
+                    value={selectedCourier[ord.id] || ord.assignedCourierId || couriers[0]?.id || ''}
+                    onChange={(e) => setSelectedCourier({ ...selectedCourier, [ord.id]: e.target.value })}
+                  >
+                    {couriers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.activeTasks} tugas aktif)
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => handleAssign(ord.id)}>
+                    <Truck size={14} /> Tugaskan
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </WorkspaceLayout>
   );
 }
 
 export function InternalFinancePage() {
-  const [data, setData] = useState(null);
-  useEffect(() => { api.getInternalSummary().then(setData); }, []);
-  if (!data) return <div className="card">Memuat data keuangan...</div>;
+  const [orders, setOrders] = useState([]);
+  const [rejectReasons, setRejectReasons] = useState({});
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+
+  const loadOrders = () => api.getOrders({ scope: 'keuangan' }).then((res) => setOrders(res.orders || []));
+
+  useEffect(() => {
+    loadOrders();
+  }, []);
+
+  const handleConfirm = async (orderId, action) => {
+    setMsg('');
+    setError('');
+    try {
+      await api.confirmPayment(orderId, {
+        action,
+        reason: rejectReasons[orderId] || undefined
+      });
+      setMsg(
+        action === 'approve'
+          ? `Pembayaran pesanan ${orderId} dikonfirmasi LUNAS dan diteruskan ke Penjual.`
+          : `Bukti transfer ${orderId} ditolak agar pembeli unggah ulang.`
+      );
+      loadOrders();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const pendingOrders = orders.filter((o) => o.status === 'Menunggu bayar');
+  const settledOrders = orders.filter((o) => o.paymentStatus === 'Lunas').slice(0, 8);
 
   return (
-    <div>
-      <h1 className="page-title">Keuangan / Financial</h1>
-      <p className="page-subtitle">Rekonsiliasi transaksi, dana ditahan (holding balance), payout, dan refund.</p>
-      <div className="kpi-grid">
-        <div className="kpi-card"><div className="kpi-label">Transaksi Masuk</div><div className="kpi-value" style={{ color: 'var(--blue)' }}>Rp 183 jt</div></div>
-        <div className="kpi-card"><div className="kpi-label">Dana Ditahan (Holding)</div><div className="kpi-value" style={{ color: 'var(--orange)' }}>{formatRp(data.kpis.holdingBalance)}</div></div>
-        <div className="kpi-card"><div className="kpi-label">Payout Selesai</div><div className="kpi-value" style={{ color: 'var(--green)' }}>{formatRp(data.kpis.payoutDone)}</div></div>
-        <div className="kpi-card"><div className="kpi-label">Refund Diproses</div><div className="kpi-value">{formatRp(data.kpis.refundDone)}</div></div>
+    <WorkspaceLayout title="Verifikasi Pembayaran (Divisi Keuangan)" subtitle="Tinjau bukti transfer pembeli sebelum status pesanan berubah menjadi Diproses.">
+      {msg && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#ECFDF5', color: '#065F46' }}>{msg}</div>}
+      {error && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#FEF2F2', color: '#B91C1C' }}>{error}</div>}
+
+      <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 12px' }}>Antrean Menunggu Konfirmasi ({pendingOrders.length})</h3>
+      <div style={{ display: 'grid', gap: 14, marginBottom: 26 }}>
+        {pendingOrders.length === 0 ? (
+          <div className="card" style={{ padding: 24 }}>Tidak ada pesanan menunggu verifikasi transfer.</div>
+        ) : (
+          pendingOrders.map((ord) => (
+            <div key={ord.id} className="card" style={{ padding: 18 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+                <div>
+                  <strong style={{ fontSize: 15 }}>{ord.id}</strong> • {ord.buyerName}
+                  <div style={{ fontWeight: 800, fontSize: 16, color: '#2563EB' }}>{formatRupiah(ord.total)}</div>
+                  <div className="muted" style={{ fontSize: 12.5 }}>
+                    {ord.paymentMethod} • VA: {ord.vaNumber}
+                  </div>
+                </div>
+                <span className="pill pill-amber">{ord.paymentStatus}</span>
+              </div>
+
+              {ord.payment?.proofUrl ? (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start', background: '#F8FAFC', padding: 12, borderRadius: 10 }}>
+                  <img
+                    src={ord.payment.proofUrl}
+                    alt="Bukti transfer"
+                    style={{ width: 150, height: 110, objectFit: 'cover', borderRadius: 8, border: '1px solid #CBD5E1' }}
+                  />
+                  <div style={{ flex: 1, display: 'grid', gap: 8 }}>
+                    <div style={{ fontSize: 13 }}>
+                      Pengirim: <strong>{ord.payment.senderName}</strong> ({ord.payment.senderBank})
+                    </div>
+                    <input
+                      className="input-soft"
+                      style={{ height: 36 }}
+                      placeholder="Catatan penolakan (opsional jika ditolak)"
+                      value={rejectReasons[ord.id] || ''}
+                      onChange={(e) => setRejectReasons({ ...rejectReasons, [ord.id]: e.target.value })}
+                    />
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => handleConfirm(ord.id, 'approve')}>
+                        <CheckCircle2 size={14} /> Konfirmasi Lunas
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        style={{ color: '#B91C1C', borderColor: '#FECACA' }}
+                        onClick={() => handleConfirm(ord.id, 'reject')}
+                      >
+                        <XCircle size={14} /> Tolak Bukti
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="muted" style={{ fontSize: 13 }}>
+                  <CreditCard size={14} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                  Pembeli belum mengunggah bukti transfer manual.
+                </div>
+              )}
+            </div>
+          ))
+        )}
       </div>
-      <div className="card">
-        <h3 style={{ marginBottom: 12, fontSize: 16 }}>Mutasi &amp; Rekonsiliasi (Tujuan Payout: BCA •••• 8210 • MESGo Official)</h3>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead><tr><th>ID / Tanggal</th><th>Referensi</th><th>Jenis</th><th>Nominal</th><th>Status</th></tr></thead>
-            <tbody>
-              <tr><td>FIN-0930-0600 • 30 Sep 2026</td><td>TK-260930-0600</td><td>Pembayaran</td><td style={{ color: 'var(--green)', fontWeight: 700 }}>+ Rp 1.445.000</td><td><span className="pill pill-green">Berhasil</span></td></tr>
-              <tr><td>PO-0930-02 • 30 Sep 2026</td><td>Batch September 2</td><td>Payout</td><td>− Rp 60.000.000</td><td><span className="pill pill-green">Selesai</span></td></tr>
-              <tr><td>HD-0926-08 • 26 Sep 2026</td><td>TK-260926-0548</td><td>Dana ditahan</td><td>Rp 3.518.000</td><td><span className="pill pill-orange">Ditahan</span></td></tr>
-            </tbody>
-          </table>
+
+      <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 12px' }}>Transaksi Lunas Terbaru</h3>
+      <div className="card" style={{ padding: 18 }}>
+        <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>
+          {settledOrders.map((o) => (
+            <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9', paddingBottom: 6 }}>
+              <span><strong>{o.id}</strong> • {o.buyerName} ({o.paymentMethod})</span>
+              <span style={{ fontWeight: 700, color: '#15803D' }}>{formatRupiah(o.total)} • Lunas</span>
+            </div>
+          ))}
         </div>
       </div>
-    </div>
+    </WorkspaceLayout>
   );
 }
 
-export function InternalSupportPage({ showToast }) {
+export function InternalInboxPage() {
   const [messages, setMessages] = useState([]);
-  const [reply, setReply] = useState('');
-  async function load() {
-    const d = await api.getSupport();
-    setMessages(d.supportMessages || []);
-  }
-  useEffect(() => { load(); }, []);
-
-  return (
-    <div>
-      <h1 className="page-title">Inbox Live Support</h1>
-      <p className="page-subtitle">Kelola percakapan masuk dari pembeli dan dampingi sampai tuntas.</p>
-      <div className="card">
-        <div style={{ marginBottom: 12 }}><span className="pill pill-green">● Agen Dina Sari tersedia • Tiket TK-261010-0142</span></div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14, maxHeight: 360, overflowY: 'auto' }}>
-          {messages.map((m) => (
-            <div key={m.id} className="card-sm" style={{ background: m.role === 'cs' ? 'var(--blue-soft)' : 'var(--bg)' }}>
-              <div style={{ fontSize: 11, fontWeight: 700 }}>{m.sender} • {m.time}</div>
-              <div style={{ fontSize: 13, marginTop: 4 }}>{m.text}</div>
-            </div>
-          ))}
-        </div>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!reply.trim()) return;
-            await api.postSupport({ type: 'chat', sender: 'Dina • Customer Service', role: 'cs', text: reply });
-            setReply('');
-            await load();
-            showToast('Balasan CS terkirim ke pembeli');
-          }}
-          style={{ display: 'flex', gap: 10 }}
-        >
-          <input className="form-control" placeholder="Tulis balasan untuk Ayu Pratiwi..." value={reply} onChange={(e) => setReply(e.target.value)} />
-          <button className="btn btn-primary" type="submit">Kirim Balasan CS</button>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-export function InternalComplaintsPage({ showToast }) {
   const [complaints, setComplaints] = useState([]);
-  async function load() {
-    const d = await api.getSupport();
-    setComplaints(d.complaints || []);
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [replyText, setReplyText] = useState('');
+  const [decisionNotes, setDecisionNotes] = useState({});
+  const [msg, setMsg] = useState('');
+
+  const loadData = async () => {
+    const res = await api.getSupport();
+    const msgs = res.messages || [];
+    setMessages(msgs);
+    setComplaints(res.complaints || []);
+    if (!selectedUserId && msgs.length > 0) {
+      setSelectedUserId(msgs[0].userId);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const threads = [];
+  const seen = new Set();
+  for (const m of messages) {
+    if (!seen.has(m.userId)) {
+      seen.add(m.userId);
+      threads.push({ userId: m.userId, name: m.threadUserName || m.userId });
+    }
   }
-  useEffect(() => { load(); }, []);
+
+  const activeMessages = messages.filter((m) => m.userId === selectedUserId);
+
+  const handleSendReply = async (e) => {
+    e.preventDefault();
+    if (!selectedUserId || !replyText.trim()) return;
+    await api.sendSupportChat({ targetUserId: selectedUserId, text: replyText.trim() });
+    setReplyText('');
+    loadData();
+  };
+
+  const handleDecide = async (cmpId, decision) => {
+    const note = (decisionNotes[cmpId] || '').trim() || `Keputusan ${decision} oleh Customer Service MESGo.`;
+    await api.decideComplaint(cmpId, { decision, note });
+    setMsg(`Komplain ${cmpId} diputuskan: ${decision.toUpperCase()}.`);
+    loadData();
+  };
 
   return (
-    <div>
-      <h1 className="page-title">Tiket Komplain &amp; Retur</h1>
-      <p className="page-subtitle">Tinjau bukti foto HD &amp; video unboxing, lalu putuskan retur atau refund.</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {complaints.map((c) => (
-          <div key={c.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
-            <div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
-                <b>{c.id} • {c.orderId}</b>
-                <span className="pill pill-red">Prioritas {c.priority}</span>
-                <span className="pill">{c.status}</span>
-              </div>
-              <div style={{ fontSize: 13 }}>{c.customer} — {c.issue}</div>
-              <div style={{ fontSize: 12, color: 'var(--blue)', marginTop: 4 }}>Lampiran: {(c.attachments || []).join(' • ')}</div>
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+    <WorkspaceLayout title="Inbox CS & Keputusan Komplain" subtitle="Tangani chat pembeli per akun dan putuskan pengajuan retur/komplain.">
+      {msg && <div className="card" style={{ padding: 12, marginBottom: 14, background: '#ECFDF5', color: '#065F46' }}>{msg}</div>}
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 18 }}>
+        {/* Support Threads */}
+        <div className="card" style={{ padding: 20 }}>
+          <h3 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 800 }}>Percakapan Support Pembeli</h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+            {threads.map((t) => (
               <button
-                className="btn btn-primary btn-sm"
-                onClick={async () => {
-                  await api.postSupport({ type: 'decide-complaint', id: c.id, status: 'Disetujui Retur' });
-                  await load();
-                  showToast(`${c.id} disetujui untuk retur & refund`);
-                }}
+                key={t.userId}
+                type="button"
+                className={`btn btn-sm ${selectedUserId === t.userId ? 'btn-primary' : 'btn-outline'}`}
+                onClick={() => setSelectedUserId(t.userId)}
               >
-                Setujui Retur
+                {t.name}
               </button>
-              <button
-                className="btn btn-sm"
-                onClick={async () => {
-                  await api.postSupport({ type: 'decide-complaint', id: c.id, status: 'Ditolak' });
-                  await load();
-                  showToast(`${c.id} ditolak`);
-                }}
-              >
-                Tolak
-              </button>
-            </div>
+            ))}
           </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
-export function InternalSettingsPage() {
-  const [data, setData] = useState(null);
-  useEffect(() => { api.getInternalSummary().then(setData); }, []);
-  if (!data) return <div className="card">Memuat pengaturan...</div>;
-
-  return (
-    <div>
-      <h1 className="page-title">Pengaturan Workspace</h1>
-      <p className="page-subtitle">Kelola konfigurasi operasional MESGo Operations serta hak akses 7 peran sistem.</p>
-
-      <div className="grid-3" style={{ marginBottom: 24 }}>
-        <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 12, padding: 16 }}>
-          <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 4 }}>Nama Workspace</div>
-          <div style={{ fontWeight: 700 }}>MESGo Operations</div>
-        </div>
-        <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 12, padding: 16 }}>
-          <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 4 }}>Basis Data Simulasi</div>
-          <div style={{ fontWeight: 700 }}>MySQL 8.x (mesgo • 8 tabel)</div>
-        </div>
-        <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 12, padding: 16 }}>
-          <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 4 }}>Batas Lampiran Komplain</div>
-          <div style={{ fontWeight: 700 }}>JPG/PNG/WEBP &amp; Video MP4/MOV</div>
-        </div>
-      </div>
-
-      <div className="card">
-        <h2 style={{ fontWeight: 700, fontSize: 18, marginBottom: 18 }}>Manajemen Hak Akses — 7 Peran Utama</h2>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {data.roles.map((r) => (
-            <div key={r.name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg)', borderRadius: 10, padding: '12px 16px' }}>
-              <div>
-                <div style={{ fontWeight: 600, fontSize: 13 }}>{r.name}</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.scope}</div>
+          <div style={{ display: 'grid', gap: 8, maxHeight: 280, overflowY: 'auto', marginBottom: 12 }}>
+            {activeMessages.map((m) => (
+              <div
+                key={m.id}
+                style={{
+                  padding: 10,
+                  borderRadius: 10,
+                  background: m.senderRole === 'cs' ? '#EFF6FF' : '#F1F5F9',
+                  justifySelf: m.senderRole === 'cs' ? 'end' : 'start',
+                  maxWidth: '85%'
+                }}
+              >
+                <div style={{ fontSize: 11, fontWeight: 700 }}>{m.senderName}</div>
+                <div style={{ fontSize: 13 }}>{m.text}</div>
               </div>
-              <span className="pill pill-green">{r.status}</span>
-            </div>
-          ))}
+            ))}
+          </div>
+
+          <form onSubmit={handleSendReply} style={{ display: 'flex', gap: 8 }}>
+            <input
+              className="input-soft"
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              placeholder="Balas pesan pembeli..."
+            />
+            <button type="submit" className="btn btn-primary btn-sm">
+              <Send size={14} />
+            </button>
+          </form>
+        </div>
+
+        {/* Complaints Queue */}
+        <div className="card" style={{ padding: 20 }}>
+          <h3 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 800 }}>Antrean Komplain &amp; Retur</h3>
+          <div style={{ display: 'grid', gap: 12 }}>
+            {complaints.map((c) => (
+              <div key={c.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <strong>{c.id} • {c.orderId}</strong>
+                  <span className="pill pill-amber">{c.status}</span>
+                </div>
+                <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>
+                  {c.buyerName} • Kategori: {c.category}
+                </div>
+                <p style={{ margin: '0 0 8px', fontSize: 13 }}>{c.description}</p>
+                {c.evidenceUrl && (
+                  <img
+                    src={c.evidenceUrl}
+                    alt="Bukti komplain"
+                    style={{ maxHeight: 110, borderRadius: 8, marginBottom: 8, display: 'block' }}
+                  />
+                )}
+                {['Menunggu Review', 'Investigasi'].includes(c.status) ? (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    <input
+                      className="input-soft"
+                      style={{ height: 36 }}
+                      placeholder="Catatan keputusan CS (min. 5 karakter)..."
+                      value={decisionNotes[c.id] || ''}
+                      onChange={(e) => setDecisionNotes({ ...decisionNotes, [c.id]: e.target.value })}
+                    />
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => handleDecide(c.id, 'retur')}>
+                        Setujui Retur
+                      </button>
+                      <button type="button" className="btn btn-outline btn-sm" onClick={() => handleDecide(c.id, 'refund')}>
+                        Setujui Refund
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        style={{ color: '#B91C1C', borderColor: '#FECACA' }}
+                        onClick={() => handleDecide(c.id, 'tolak')}
+                      >
+                        Tolak
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#2563EB' }}>
+                    Keputusan ({c.decision}): {c.decisionNote}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+    </WorkspaceLayout>
   );
 }

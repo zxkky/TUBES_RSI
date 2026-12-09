@@ -1,7 +1,8 @@
-import path from 'path';
-import { fileURLToPath } from 'url';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const allowedOrigin = process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -11,9 +12,10 @@ const nextConfig = {
       {
         source: '/api/:path*',
         headers: [
-          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Access-Control-Allow-Origin', value: allowedOrigin },
+          { key: 'Access-Control-Allow-Credentials', value: 'true' },
           { key: 'Access-Control-Allow-Methods', value: 'GET,POST,PATCH,DELETE,OPTIONS' },
-          { key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization' }
+          { key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization, X-Webhook-Signature' }
         ]
       }
     ];
